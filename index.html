@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="th">
 <head>
@@ -36,13 +35,13 @@
           <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
           <span id="syncText">กำลังเชื่อมต่อ Cloud...</span>
         </div>
-        <button onclick="openAddModal()" class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium rounded-lg shadow-sm transition">
+        <button onclick="openAddModal()" class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium rounded-lg shadow-sm transition cursor-pointer">
           + เพิ่มเดือนใหม่
         </button>
-        <button onclick="exportCSV()" class="px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-medium rounded-lg transition">
+        <button onclick="exportCSV()" class="px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-medium rounded-lg transition cursor-pointer">
           Export CSV
         </button>
-        <button onclick="resetToLatestTable()" class="px-3 py-1.5 bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 text-xs font-medium rounded-lg transition" title="รีเซ็ตข้อมูลกลับเป็นตารางล่าสุด">
+        <button onclick="resetToLatestTable()" class="px-3 py-1.5 bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 text-xs font-medium rounded-lg transition cursor-pointer" title="รีเซ็ตข้อมูลกลับเป็นตารางล่าสุด">
           รีเซ็ตตารางล่าสุด
         </button>
       </div>
@@ -86,10 +85,10 @@
           <p class="text-xs text-slate-500">แสดงภาพรวมกระแสเงินสดรายเดือน</p>
         </div>
         <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-lg text-xs" id="yearFilters">
-          <button onclick="setYearFilter('ALL')" data-year="ALL" class="filter-btn px-3 py-1 rounded-md font-medium bg-white text-slate-900 shadow-sm">ทั้งหมด</button>
-          <button onclick="setYearFilter('24')" data-year="24" class="filter-btn px-3 py-1 rounded-md font-medium text-slate-600 hover:text-slate-900">2024</button>
-          <button onclick="setYearFilter('25')" data-year="25" class="filter-btn px-3 py-1 rounded-md font-medium text-slate-600 hover:text-slate-900">2025</button>
-          <button onclick="setYearFilter('26')" data-year="26" class="filter-btn px-3 py-1 rounded-md font-medium text-slate-600 hover:text-slate-900">2026</button>
+          <button onclick="setYearFilter('ALL')" data-year="ALL" class="filter-btn px-3 py-1 rounded-md font-medium bg-white text-slate-900 shadow-sm cursor-pointer">ทั้งหมด</button>
+          <button onclick="setYearFilter('24')" data-year="24" class="filter-btn px-3 py-1 rounded-md font-medium text-slate-600 hover:text-slate-900 cursor-pointer">2024</button>
+          <button onclick="setYearFilter('25')" data-year="25" class="filter-btn px-3 py-1 rounded-md font-medium text-slate-600 hover:text-slate-900 cursor-pointer">2025</button>
+          <button onclick="setYearFilter('26')" data-year="26" class="filter-btn px-3 py-1 rounded-md font-medium text-slate-600 hover:text-slate-900 cursor-pointer">2026</button>
         </div>
       </div>
       <div class="h-64 w-full">
@@ -128,11 +127,11 @@
   </main>
 
   <!-- Edit / Add Modal -->
-  <div id="entryModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+  <div id="entryModal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <h3 id="modalTitle" class="text-base font-bold text-slate-900">แก้ไขข้อมูลเดือน</h3>
-        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 text-lg">&times;</button>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 text-lg cursor-pointer">&times;</button>
       </div>
 
       <form id="entryForm" onsubmit="saveModalEntry(event)" class="space-y-4">
@@ -175,22 +174,20 @@
         </div>
 
         <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeModal()" class="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg">ยกเลิก</button>
-          <button type="submit" class="px-4 py-2 text-xs font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg shadow-sm">บันทึกและซิงค์</button>
+          <button type="button" onclick="closeModal()" class="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg cursor-pointer">ยกเลิก</button>
+          <button type="submit" class="px-4 py-2 text-xs font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg shadow-sm cursor-pointer">บันทึกและซิงค์</button>
         </div>
       </form>
     </div>
   </div>
 
   <script>
-    // Supabase Connection Config
     const SUPABASE_URL = 'https://zqjofuoyjcznsfpijwgs.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_VM3DecTbrzmo3OB7f5FJdw_qJgKViH3';
     const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
     const DOC_ID = 'main_ledger';
     const SHARE_PER_PERSON = 8000;
 
-    // Default Dataset (Updated Table: Sep-24 to Dec-26)
     const DEFAULT_ENTRIES = [
       { month: 'Sep-24', income: 0, expense: 12300, paid: { Jinny: false, Milk: false, Mix: false }, note: '' },
       { month: 'Oct-24', income: 24000, expense: 16800, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
