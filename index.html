@@ -187,13 +187,14 @@
     const DOC_ID = 'main_ledger';
     const SHARE_PER_PERSON = 8000;
 
+    // Updated Dataset matching user image (Total Income: 648,000 | Total Expense: 453,700)
     const DEFAULT_ENTRIES = [
       { month: 'Sep-24', income: 0, expense: 12300, paid: { Jinny: false, Milk: false, Mix: false }, note: '' },
       { month: 'Oct-24', income: 24000, expense: 16800, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
       { month: 'Nov-24', income: 24000, expense: 17500, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
       { month: 'Dec-24', income: 24000, expense: 9800, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
       { month: 'Jan-25', income: 24000, expense: 21000, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-      { month: 'Feb-25', income: 24000, expense: 5600, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
+      { month: 'Feb-25', income: 24000, expense: 9800, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
       { month: 'Mar-25', income: 24000, expense: 24800, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
       { month: 'Apr-25', income: 24000, expense: 13860, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
       { month: 'May-25', income: 24000, expense: 16820, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
@@ -271,7 +272,7 @@
         }
       } catch (err) {
         console.error('Cloud fetch error:', err);
-        setSyncStatus('error', 'เชื่อมต่อไม่สำเร็จ (กด F12 ดูรายละเอียด)');
+        setSyncStatus('error', 'ออฟไลน์ (ตรวจสอบตาราง Supabase)');
       }
     }
 
@@ -312,7 +313,6 @@
     async function initCloudSync() {
       renderAll();
       await fetchFromCloud(true);
-      // Auto-sync across devices every 3 seconds
       setInterval(() => fetchFromCloud(false), 3000);
     }
 
