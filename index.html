@@ -38,11 +38,17 @@
           <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
           <span id="syncText">กำลังเชื่อมต่อ Cloud...</span>
         </div>
-        <button onclick="triggerSlipScan('header')" class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium rounded-lg shadow-sm transition cursor-pointer flex items-center gap-1.5">
-          <span>📷</span> สแกนสลิป
+        <button onclick="triggerSlipScan('income', 'header')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium rounded-lg shadow-sm transition cursor-pointer flex items-center gap-1">
+          <span>📥</span> สแกนสลิป (รายรับ)
         </button>
-        <button onclick="openAddModal()" class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium rounded-lg shadow-sm transition cursor-pointer">
+        <button onclick="triggerSlipScan('expense', 'header')" class="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium rounded-lg shadow-sm transition cursor-pointer flex items-center gap-1">
+          <span>📤</span> สแกนสลิป (รายจ่าย)
+        </button>
+        <button onclick="openAddModal()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium rounded-lg shadow-sm transition cursor-pointer">
           + เพิ่มเดือนใหม่
+        </button>
+        <button onclick="openAliasModal()" class="px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-medium rounded-lg transition cursor-pointer" title="ตั้งค่าชื่อจริงในสลิปของสมาชิก">
+          ⚙️ ตั้งค่าชื่อในสลิป
         </button>
         <button onclick="exportCSV()" class="px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-medium rounded-lg transition cursor-pointer">
           Export CSV
@@ -107,7 +113,7 @@
       <div class="p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="text-base font-bold text-slate-800">ตารางบันทึกรายรับ - รายจ่าย</h2>
-          <p class="text-xs text-slate-500">คลิกที่ปุ่มชื่อสมาชิกเพื่อเช็ก/ยกเลิกสถานะการโอน (8,000 ฿/คน) หรือกดแก้ไข / สแกนสลิปได้ทันที</p>
+          <p class="text-xs text-slate-500">คลิกที่ปุ่มชื่อสมาชิกเพื่อเช็ก/ยกเลิกสถานะการโอน (8,000 ฿/คน) หรือกดสแกนสลิปรายรับ / รายจ่ายแยกประเภทได้ทันที</p>
         </div>
       </div>
 
@@ -142,30 +148,38 @@
 
       <!-- Slip OCR Scanner Box -->
       <div class="bg-slate-50 border border-dashed border-slate-300 rounded-xl p-3.5 space-y-2.5">
-        <div class="flex items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p class="text-xs font-semibold text-slate-800">สแกนสลิปโอนเงินอัตโนมัติ (OCR)</p>
-            <p class="text-[11px] text-slate-500">อัปโหลดรูปสลิปเพื่อดึงยอดเงินและวันที่ลงฟอร์มอัตโนมัติ</p>
+            <p class="text-xs font-semibold text-slate-800">สแกนสลิปโอนเงินแยกประเภท (OCR)</p>
+            <p class="text-[11px] text-slate-500">เลือกประเภทสลิปเพื่อนำยอดไปบวกเข้าช่องรายรับหรือรายจ่ายอัตโนมัติ</p>
           </div>
-          <button type="button" onclick="triggerSlipScan('modal')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium rounded-lg shadow-xs cursor-pointer shrink-0">
-            เลือกรูปสลิป
-          </button>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="triggerSlipScan('income', 'modal')" class="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium rounded-lg shadow-xs cursor-pointer">
+              📥 สลิปรายรับ
+            </button>
+            <button type="button" onclick="triggerSlipScan('expense', 'modal')" class="px-2.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium rounded-lg shadow-xs cursor-pointer">
+              📤 สลิปรายจ่าย
+            </button>
+          </div>
         </div>
 
         <!-- OCR Progress & Preview -->
-        <div id="ocrStatusBox" class="hidden space-y-2 pt-1 border-t border-slate-200">
+        <div id="ocrStatusBox" class="hidden space-y-2 pt-2 border-t border-slate-200">
           <div class="flex items-center gap-3">
             <img id="slipPreviewImg" src="" alt="Slip Preview" class="w-14 h-20 object-cover rounded-lg border border-slate-200 hidden" />
             <div class="flex-1 min-w-0 space-y-1">
+              <div class="flex items-center gap-1.5">
+                <span id="ocrModeTag" class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-700">โหมดสแกน</span>
+                <span id="ocrMemberTag" class="hidden text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-100 text-indigo-700">พบชื่อ: -</span>
+              </div>
               <p id="ocrStatusText" class="text-xs font-medium text-indigo-600">กำลังอ่านข้อมูลจากสลิป...</p>
               <div class="w-full bg-slate-200 rounded-full h-1.5">
                 <div id="ocrProgressBar" class="bg-indigo-600 h-1.5 rounded-full transition-all duration-200" style="width: 10%"></div>
               </div>
               <div id="ocrDetectedActions" class="hidden pt-1 flex flex-wrap items-center gap-1.5">
-                <span id="ocrDetectedAmountBadge" class="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">฿0</span>
-                <button type="button" onclick="applyDetectedAmount('expense')" class="text-[11px] px-2 py-0.5 bg-rose-600 text-white rounded hover:bg-rose-700 cursor-pointer">+ บวกเข้าจ่าย</button>
-                <button type="button" onclick="applyDetectedAmount('set_expense')" class="text-[11px] px-2 py-0.5 bg-slate-700 text-white rounded hover:bg-slate-800 cursor-pointer">ตั้งเป็นรายจ่าย</button>
-                <button type="button" onclick="applyDetectedAmount('income')" class="text-[11px] px-2 py-0.5 bg-emerald-600 text-white rounded hover:bg-emerald-700 cursor-pointer">ตั้งเป็นรายรับ</button>
+                <span id="ocrDetectedAmountBadge" class="text-xs font-bold text-slate-800 bg-white border border-slate-300 px-2 py-0.5 rounded">฿0</span>
+                <button type="button" onclick="applyDetectedAmount('add_income')" class="text-[11px] px-2 py-0.5 bg-emerald-600 text-white rounded hover:bg-emerald-700 cursor-pointer">+ บวกรายรับ</button>
+                <button type="button" onclick="applyDetectedAmount('add_expense')" class="text-[11px] px-2 py-0.5 bg-rose-600 text-white rounded hover:bg-rose-700 cursor-pointer">+ บวกรายจ่าย</button>
               </div>
             </div>
           </div>
@@ -201,12 +215,12 @@
 
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-medium text-slate-700 mb-1">รายรับรวม (฿)</label>
-            <input type="number" id="inputIncome" min="0" step="any" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <label class="block text-xs font-medium text-emerald-700 mb-1">รายรับรวม (฿)</label>
+            <input type="number" id="inputIncome" min="0" step="any" required class="w-full px-3 py-2 border border-emerald-300 bg-emerald-50/30 rounded-lg text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500" />
           </div>
           <div>
-            <label class="block text-xs font-medium text-slate-700 mb-1">รายจ่ายรวม (฿)</label>
-            <input type="number" id="inputExpense" min="0" step="any" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <label class="block text-xs font-medium text-rose-700 mb-1">รายจ่ายรวม (฿)</label>
+            <input type="number" id="inputExpense" min="0" step="any" required class="w-full px-3 py-2 border border-rose-300 bg-rose-50/30 rounded-lg text-sm font-medium focus:outline-none focus:ring-2 focus:ring-rose-500" />
           </div>
         </div>
 
@@ -223,11 +237,41 @@
     </div>
   </div>
 
+  <!-- Member Slip Alias Settings Modal -->
+  <div id="aliasModal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-slate-900">ตั้งค่าชื่อที่ปรากฏในสลิปธนาคาร</h3>
+        <button onclick="closeAliasModal()" class="text-slate-400 hover:text-slate-600 text-lg cursor-pointer">&times;</button>
+      </div>
+      <p class="text-xs text-slate-500">ใส่คำค้นหาชื่อ-นามสกุลจริงที่ขึ้นบนสลิปของแต่ละคน (คั่นด้วยเครื่องหมายจุลภาค <code class="bg-slate-100 px-1 rounded">,</code>) เพื่อให้ระบบติ๊กชื่อผู้โอนให้อัตโนมัติเวลาสแกนสลิปรายรับ</p>
+      <form onsubmit="saveAliases(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-medium text-pink-600 mb-1">คำค้นหาชื่อ Jinny ในสลิป</label>
+          <input type="text" id="aliasJinny" placeholder="เช่น jinny, น.ส.จินนี่, ชื่อจริง..." class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-sky-600 mb-1">คำค้นหาชื่อ Milk ในสลิป</label>
+          <input type="text" id="aliasMilk" placeholder="เช่น milk, น.ส.มิลค์, ชื่อจริง..." class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-amber-600 mb-1">คำค้นหาชื่อ Mix ในสลิป</label>
+          <input type="text" id="aliasMix" placeholder="เช่น mix, นายมิกซ์, ชื่อจริง..." class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeAliasModal()" class="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg cursor-pointer">ยกเลิก</button>
+          <button type="submit" class="px-4 py-2 text-xs font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg cursor-pointer">บันทึกคำค้นหา</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script>
     const SUPABASE_URL = 'https://zqjofuoyjcznsfpijwgs.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_VM3DecTbrzmo3OB7f5FJdw_qJgKViH3';
     const TABLE_ENDPOINT = `${SUPABASE_URL}/rest/v1/yee_ee_state`;
     const DOC_ID = 'main_ledger';
+    const ALIAS_DOC_ID = 'member_aliases';
     const SHARE_PER_PERSON = 8000;
 
     const DEFAULT_ENTRIES = [
@@ -262,10 +306,12 @@
     ];
 
     let entries = JSON.parse(JSON.stringify(DEFAULT_ENTRIES));
+    let memberAliases = { Jinny: ['jinny'], Milk: ['milk'], Mix: ['mix'] };
     let currentYearFilter = 'ALL';
     let chartInstance = null;
     let lastCloudString = '';
     let isSaving = false;
+    let slipScanMode = 'expense'; // 'income' | 'expense'
     let slipScanSource = 'header';
     let lastDetectedAmount = 0;
 
@@ -289,7 +335,7 @@
     async function fetchFromCloud(isInitial = false) {
       if (isSaving) return;
       try {
-        const res = await fetch(`${TABLE_ENDPOINT}?id=eq.${DOC_ID}&select=data`, {
+        const res = await fetch(`${TABLE_ENDPOINT}?id=in.(${DOC_ID},${ALIAS_DOC_ID})&select=id,data`, {
           method: 'GET',
           headers: {
             'apikey': SUPABASE_KEY,
@@ -300,11 +346,18 @@
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
         const rows = await res.json();
-        if (Array.isArray(rows) && rows.length > 0 && Array.isArray(rows[0].data)) {
-          const incomingStr = JSON.stringify(rows[0].data);
+        const ledgerRow = rows.find(r => r.id === DOC_ID);
+        const aliasRow = rows.find(r => r.id === ALIAS_DOC_ID);
+
+        if (aliasRow && aliasRow.data) {
+          memberAliases = aliasRow.data;
+        }
+
+        if (ledgerRow && Array.isArray(ledgerRow.data)) {
+          const incomingStr = JSON.stringify(ledgerRow.data);
           if (incomingStr !== lastCloudString) {
             lastCloudString = incomingStr;
-            entries = rows[0].data;
+            entries = ledgerRow.data;
             renderAll();
           }
           setSyncStatus('online', 'ซิงค์ออนไลน์ Realtime แล้ว');
@@ -354,12 +407,72 @@
       setInterval(() => fetchFromCloud(false), 3000);
     }
 
+    // --- Alias Settings ---
+    function openAliasModal() {
+      document.getElementById('aliasJinny').value = (memberAliases.Jinny || []).join(', ');
+      document.getElementById('aliasMilk').value = (memberAliases.Milk || []).join(', ');
+      document.getElementById('aliasMix').value = (memberAliases.Mix || []).join(', ');
+      document.getElementById('aliasModal').classList.remove('hidden');
+      document.getElementById('aliasModal').classList.add('flex');
+    }
+
+    function closeAliasModal() {
+      document.getElementById('aliasModal').classList.add('hidden');
+      document.getElementById('aliasModal').classList.remove('flex');
+    }
+
+    async function saveAliases(e) {
+      e.preventDefault();
+      const parseList = (str, fallback) => {
+        const arr = str.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+        return arr.length > 0 ? arr : [fallback];
+      };
+      memberAliases = {
+        Jinny: parseList(document.getElementById('aliasJinny').value, 'jinny'),
+        Milk: parseList(document.getElementById('aliasMilk').value, 'milk'),
+        Mix: parseList(document.getElementById('aliasMix').value, 'mix')
+      };
+      closeAliasModal();
+      setSyncStatus('saving', 'กำลังบันทึกชื่อสมาชิก...');
+      try {
+        await fetch(`${TABLE_ENDPOINT}?on_conflict=id`, {
+          method: 'POST',
+          headers: {
+            'apikey': SUPABASE_KEY,
+            'Content-Type': 'application/json',
+            'Prefer': 'resolution=merge-duplicates,return=minimal'
+          },
+          body: JSON.stringify({
+            id: ALIAS_DOC_ID,
+            data: memberAliases,
+            updated_at: new Date().toISOString()
+          })
+        });
+        setSyncStatus('online', 'ซิงค์ออนไลน์ Realtime แล้ว');
+      } catch (err) {
+        console.error('Alias save error:', err);
+        setSyncStatus('error', 'บันทึกชื่อไม่สำเร็จ');
+      }
+    }
+
     // --- Slip OCR Logic ---
-    function triggerSlipScan(source) {
+    function triggerSlipScan(mode, source) {
+      slipScanMode = mode; // 'income' or 'expense'
       slipScanSource = source;
       const input = document.getElementById('slipFileInput');
       input.value = '';
       input.click();
+    }
+
+    function detectMemberFromSlipText(text) {
+      const lower = text.toLowerCase();
+      for (const member of ['Jinny', 'Milk', 'Mix']) {
+        const keywords = memberAliases[member] || [member.toLowerCase()];
+        if (keywords.some(kw => kw && lower.includes(kw.toLowerCase()))) {
+          return member;
+        }
+      }
+      return null;
     }
 
     function detectMonthFromSlipText(text) {
@@ -387,7 +500,6 @@
         }
       }
 
-      // Match Thai Buddhist year (e.g. 2569 -> 26, 69 -> 26) or AD year (2026 -> 26)
       let foundYear = null;
       const beMatch = text.match(/25(6[7-9]|7[0-9])/);
       const adMatch = text.match(/20(2[4-9]|3[0-9])/);
@@ -410,7 +522,6 @@
     }
 
     function detectAmountFromSlipText(text) {
-      // Look for currency patterns like 1,250.00 or 8000.00 or จำนวน 500.00 บาท
       const matches = [...text.matchAll(/(\d{1,3}(?:,\d{3})*(?:\.\d{2})|\d+\.\d{2})/g)];
       const candidates = matches
         .map(m => parseFloat(m[1].replace(/,/g, '')))
@@ -418,7 +529,6 @@
 
       if (candidates.length === 0) return 0;
 
-      // Prefer amount near keywords like จำนวน / amount / บาท / thb
       const lines = text.split('\n');
       for (const line of lines) {
         if (/จำนวน|amount|บาท|thb|ยอดเงิน/i.test(line)) {
@@ -430,7 +540,6 @@
         }
       }
 
-      // Fallback: pick the largest reasonable decimal amount (usually transaction total, ignoring 0.00 fee)
       return Math.max(...candidates);
     }
 
@@ -438,9 +547,13 @@
       const file = event.target.files?.[0];
       if (!file) return;
 
-      // If triggered from header, open Add/Edit modal
       if (slipScanSource === 'header') {
         openAddModal();
+        // Reset checkboxes to false for new month until detected
+        document.getElementById('chkJinny').checked = false;
+        document.getElementById('chkMilk').checked = false;
+        document.getElementById('chkMix').checked = false;
+        document.getElementById('inputIncome').value = 0;
       }
 
       const statusBox = document.getElementById('ocrStatusBox');
@@ -449,11 +562,22 @@
       const previewImg = document.getElementById('slipPreviewImg');
       const actionsBox = document.getElementById('ocrDetectedActions');
       const rawTextEl = document.getElementById('ocrRawText');
+      const modeTag = document.getElementById('ocrModeTag');
+      const memberTag = document.getElementById('ocrMemberTag');
 
       statusBox.classList.remove('hidden');
       actionsBox.classList.add('hidden');
+      memberTag.classList.add('hidden');
       progressBar.style.width = '15%';
-      statusText.textContent = 'กำลังโหลดตัวอ่านภาษาไทย-อังกฤษ...';
+      statusText.textContent = 'กำลังอ่านข้อมูลจากสลิป...';
+
+      if (slipScanMode === 'income') {
+        modeTag.textContent = '📥 โหมด: สลิปรายรับ';
+        modeTag.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-700';
+      } else {
+        modeTag.textContent = '📤 โหมด: สลิปรายจ่าย';
+        modeTag.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-rose-100 text-rose-700';
+      }
 
       const reader = new FileReader();
       reader.onload = (e) => {
@@ -478,16 +602,17 @@
 
         const detectedAmount = detectAmountFromSlipText(text);
         const detectedMonth = detectMonthFromSlipText(text);
+        const detectedMember = detectMemberFromSlipText(text);
         lastDetectedAmount = detectedAmount;
 
         progressBar.style.width = '100%';
 
-        // If triggered from header and month matches an existing row, switch modal to edit that month!
+        // Match existing month row if triggered from header
         if (slipScanSource === 'header' && detectedMonth) {
           const existingIdx = entries.findIndex(item => item.month.toLowerCase() === detectedMonth.toLowerCase());
           if (existingIdx >= 0) {
             const existing = entries[existingIdx];
-            document.getElementById('modalTitle').textContent = `อัปเดตข้อมูลจากสลิป (${existing.month})`;
+            document.getElementById('modalTitle').textContent = `อัปเดต${slipScanMode === 'income' ? 'รายรับ' : 'รายจ่าย'}จากสลิป (${existing.month})`;
             document.getElementById('editIndex').value = existingIdx;
             document.getElementById('inputMonth').value = existing.month;
             document.getElementById('chkJinny').checked = !!existing.paid?.Jinny;
@@ -501,20 +626,32 @@
           }
         }
 
+        if (detectedMember) {
+          memberTag.textContent = `พบชื่อ: ${detectedMember}`;
+          memberTag.classList.remove('hidden');
+        }
+
         if (detectedAmount > 0) {
-          statusText.textContent = `อ่านสลิปสำเร็จ! พบยอดเงิน ฿${formatNum(detectedAmount)}${detectedMonth ? ` (เดือน ${detectedMonth})` : ''}`;
-          document.getElementById('ocrDetectedAmountBadge').textContent = `ยอดที่อ่านได้: ฿${formatNum(detectedAmount)}`;
+          statusText.textContent = `อ่านสลิปสำเร็จ! ยอดเงิน ฿${formatNum(detectedAmount)}${detectedMonth ? ` (${detectedMonth})` : ''}`;
+          document.getElementById('ocrDetectedAmountBadge').textContent = `ยอดในสลิป: ฿${formatNum(detectedAmount)}`;
           actionsBox.classList.remove('hidden');
 
-          // Auto-fill convenience: if 8000, likely member contribution; otherwise add to expense if editing existing month
-          if (detectedAmount === SHARE_PER_PERSON) {
-            document.getElementById('inputIncome').value = detectedAmount;
-          } else if (slipScanSource === 'header') {
-            const currentExp = Number(document.getElementById('inputExpense').value || 0);
-            document.getElementById('inputExpense').value = currentExp + detectedAmount;
+          // Apply strictly according to selected slip mode ('income' vs 'expense')
+          if (slipScanMode === 'income') {
+            if (detectedMember) {
+              const chk = document.getElementById(`chk${detectedMember}`);
+              if (chk && !chk.checked) {
+                chk.checked = true;
+              }
+            }
+            const curInc = Number(document.getElementById('inputIncome').value || 0);
+            document.getElementById('inputIncome').value = curInc + detectedAmount;
+          } else {
+            const curExp = Number(document.getElementById('inputExpense').value || 0);
+            document.getElementById('inputExpense').value = curExp + detectedAmount;
           }
         } else {
-          statusText.textContent = 'อ่านสลิปเสร็จแล้ว แต่ไม่พบตัวเลขยอดเงินชัดเจน กรุณากรอกตัวเลขด้านล่าง';
+          statusText.textContent = 'อ่านสลิปเสร็จแล้ว แต่ไม่พบยอดเงินชัดเจน กรุณากรอกตัวเลขด้านล่าง';
         }
       } catch (err) {
         console.error('OCR Error:', err);
@@ -524,13 +661,12 @@
 
     function applyDetectedAmount(mode) {
       if (!lastDetectedAmount) return;
-      if (mode === 'expense') {
+      if (mode === 'add_expense') {
         const cur = Number(document.getElementById('inputExpense').value || 0);
         document.getElementById('inputExpense').value = cur + lastDetectedAmount;
-      } else if (mode === 'set_expense') {
-        document.getElementById('inputExpense').value = lastDetectedAmount;
-      } else if (mode === 'income') {
-        document.getElementById('inputIncome').value = lastDetectedAmount;
+      } else if (mode === 'add_income') {
+        const cur = Number(document.getElementById('inputIncome').value || 0);
+        document.getElementById('inputIncome').value = cur + lastDetectedAmount;
       }
     }
 
