@@ -6,6 +6,7 @@
   <title>บัญชี ยี่อี๊ — Jinny • Milk • Mix</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <style>
     body { font-family: 'Prompt', sans-serif; background-color: #f8fafc; color: #0f172a; }
@@ -15,6 +16,9 @@
   </style>
 </head>
 <body class="min-h-screen pb-12">
+
+  <!-- Hidden Slip File Input -->
+  <input type="file" id="slipFileInput" accept="image/*" class="hidden" onchange="handleSlipUpload(event)" />
 
   <!-- Header -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
@@ -34,6 +38,9 @@
           <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
           <span id="syncText">กำลังเชื่อมต่อ Cloud...</span>
         </div>
+        <button onclick="triggerSlipScan('header')" class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium rounded-lg shadow-sm transition cursor-pointer flex items-center gap-1.5">
+          <span>📷</span> สแกนสลิป
+        </button>
         <button onclick="openAddModal()" class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium rounded-lg shadow-sm transition cursor-pointer">
           + เพิ่มเดือนใหม่
         </button>
@@ -100,7 +107,7 @@
       <div class="p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="text-base font-bold text-slate-800">ตารางบันทึกรายรับ - รายจ่าย</h2>
-          <p class="text-xs text-slate-500">คลิกที่ปุ่มชื่อสมาชิกเพื่อเช็ก/ยกเลิกสถานะการโอน (8,000 ฿/คน) หรือกดแก้ไขตัวเลขได้ทันที</p>
+          <p class="text-xs text-slate-500">คลิกที่ปุ่มชื่อสมาชิกเพื่อเช็ก/ยกเลิกสถานะการโอน (8,000 ฿/คน) หรือกดแก้ไข / สแกนสลิปได้ทันที</p>
         </div>
       </div>
 
@@ -125,19 +132,55 @@
     </section>
   </main>
 
-  <!-- Edit / Add Modal -->
-  <div id="entryModal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+  <!-- Edit / Add / Slip Scanner Modal -->
+  <div id="entryModal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4 my-8">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <h3 id="modalTitle" class="text-base font-bold text-slate-900">แก้ไขข้อมูลเดือน</h3>
         <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 text-lg cursor-pointer">&times;</button>
+      </div>
+
+      <!-- Slip OCR Scanner Box -->
+      <div class="bg-slate-50 border border-dashed border-slate-300 rounded-xl p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <p class="text-xs font-semibold text-slate-800">สแกนสลิปโอนเงินอัตโนมัติ (OCR)</p>
+            <p class="text-[11px] text-slate-500">อัปโหลดรูปสลิปเพื่อดึงยอดเงินและวันที่ลงฟอร์มอัตโนมัติ</p>
+          </div>
+          <button type="button" onclick="triggerSlipScan('modal')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium rounded-lg shadow-xs cursor-pointer shrink-0">
+            เลือกรูปสลิป
+          </button>
+        </div>
+
+        <!-- OCR Progress & Preview -->
+        <div id="ocrStatusBox" class="hidden space-y-2 pt-1 border-t border-slate-200">
+          <div class="flex items-center gap-3">
+            <img id="slipPreviewImg" src="" alt="Slip Preview" class="w-14 h-20 object-cover rounded-lg border border-slate-200 hidden" />
+            <div class="flex-1 min-w-0 space-y-1">
+              <p id="ocrStatusText" class="text-xs font-medium text-indigo-600">กำลังอ่านข้อมูลจากสลิป...</p>
+              <div class="w-full bg-slate-200 rounded-full h-1.5">
+                <div id="ocrProgressBar" class="bg-indigo-600 h-1.5 rounded-full transition-all duration-200" style="width: 10%"></div>
+              </div>
+              <div id="ocrDetectedActions" class="hidden pt-1 flex flex-wrap items-center gap-1.5">
+                <span id="ocrDetectedAmountBadge" class="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">฿0</span>
+                <button type="button" onclick="applyDetectedAmount('expense')" class="text-[11px] px-2 py-0.5 bg-rose-600 text-white rounded hover:bg-rose-700 cursor-pointer">+ บวกเข้าจ่าย</button>
+                <button type="button" onclick="applyDetectedAmount('set_expense')" class="text-[11px] px-2 py-0.5 bg-slate-700 text-white rounded hover:bg-slate-800 cursor-pointer">ตั้งเป็นรายจ่าย</button>
+                <button type="button" onclick="applyDetectedAmount('income')" class="text-[11px] px-2 py-0.5 bg-emerald-600 text-white rounded hover:bg-emerald-700 cursor-pointer">ตั้งเป็นรายรับ</button>
+              </div>
+            </div>
+          </div>
+          <details class="text-[11px] text-slate-500">
+            <summary class="cursor-pointer hover:text-slate-700">ดูข้อความดิบที่อ่านได้จากสลิป</summary>
+            <pre id="ocrRawText" class="mt-1 p-2 bg-white border border-slate-200 rounded text-[10px] whitespace-pre-wrap max-h-24 overflow-y-auto"></pre>
+          </details>
+        </div>
       </div>
 
       <form id="entryForm" onsubmit="saveModalEntry(event)" class="space-y-4">
         <input type="hidden" id="editIndex" value="-1" />
 
         <div>
-          <label class="block text-xs font-medium text-slate-700 mb-1">เดือน (เช่น Jan-27)</label>
+          <label class="block text-xs font-medium text-slate-700 mb-1">เดือน (เช่น Dec-26, Jan-27)</label>
           <input type="text" id="inputMonth" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
 
@@ -159,11 +202,11 @@
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-medium text-slate-700 mb-1">รายรับรวม (฿)</label>
-            <input type="number" id="inputIncome" min="0" step="1" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input type="number" id="inputIncome" min="0" step="any" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
           <div>
             <label class="block text-xs font-medium text-slate-700 mb-1">รายจ่ายรวม (฿)</label>
-            <input type="number" id="inputExpense" min="0" step="1" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input type="number" id="inputExpense" min="0" step="any" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
         </div>
 
@@ -187,7 +230,6 @@
     const DOC_ID = 'main_ledger';
     const SHARE_PER_PERSON = 8000;
 
-    // Updated Dataset matching user image (Total Income: 648,000 | Total Expense: 453,700)
     const DEFAULT_ENTRIES = [
       { month: 'Sep-24', income: 0, expense: 12300, paid: { Jinny: false, Milk: false, Mix: false }, note: '' },
       { month: 'Oct-24', income: 24000, expense: 16800, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
@@ -224,6 +266,8 @@
     let chartInstance = null;
     let lastCloudString = '';
     let isSaving = false;
+    let slipScanSource = 'header';
+    let lastDetectedAmount = 0;
 
     function setSyncStatus(state, text) {
       const badge = document.getElementById('syncBadge');
@@ -253,10 +297,7 @@
           }
         });
 
-        if (!res.ok) {
-          const errText = await res.text();
-          throw new Error(`HTTP ${res.status}: ${errText}`);
-        }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
         const rows = await res.json();
         if (Array.isArray(rows) && rows.length > 0 && Array.isArray(rows[0].data)) {
@@ -295,10 +336,7 @@
           body: JSON.stringify(payload)
         });
 
-        if (!res.ok) {
-          const errText = await res.text();
-          throw new Error(`HTTP ${res.status}: ${errText}`);
-        }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
         lastCloudString = JSON.stringify(entries);
         setSyncStatus('online', 'ซิงค์ออนไลน์ Realtime แล้ว');
@@ -314,6 +352,186 @@
       renderAll();
       await fetchFromCloud(true);
       setInterval(() => fetchFromCloud(false), 3000);
+    }
+
+    // --- Slip OCR Logic ---
+    function triggerSlipScan(source) {
+      slipScanSource = source;
+      const input = document.getElementById('slipFileInput');
+      input.value = '';
+      input.click();
+    }
+
+    function detectMonthFromSlipText(text) {
+      const monthMap = {
+        'ม.ค.': 'Jan', 'มค': 'Jan', 'jan': 'Jan',
+        'ก.พ.': 'Feb', 'กพ': 'Feb', 'feb': 'Feb',
+        'มี.ค.': 'Mar', 'มีค': 'Mar', 'mar': 'Mar',
+        'เม.ย.': 'Apr', 'เมย': 'Apr', 'apr': 'Apr',
+        'พ.ค.': 'May', 'พค': 'May', 'may': 'May',
+        'มิ.ย.': 'Jun', 'มิย': 'Jun', 'jun': 'Jun',
+        'ก.ค.': 'Jul', 'กค': 'Jul', 'jul': 'Jul',
+        'ส.ค.': 'Aug', 'สค': 'Aug', 'aug': 'Aug',
+        'ก.ย.': 'Sep', 'กย': 'Sep', 'sep': 'Sep',
+        'ต.ค.': 'Oct', 'ตค': 'Oct', 'oct': 'Oct',
+        'พ.ย.': 'Nov', 'พย': 'Nov', 'nov': 'Nov',
+        'ธ.ค.': 'Dec', 'ธค': 'Dec', 'dec': 'Dec'
+      };
+
+      const lower = text.toLowerCase();
+      let foundMon = null;
+      for (const [key, engMon] of Object.entries(monthMap)) {
+        if (lower.includes(key)) {
+          foundMon = engMon;
+          break;
+        }
+      }
+
+      // Match Thai Buddhist year (e.g. 2569 -> 26, 69 -> 26) or AD year (2026 -> 26)
+      let foundYear = null;
+      const beMatch = text.match(/25(6[7-9]|7[0-9])/);
+      const adMatch = text.match(/20(2[4-9]|3[0-9])/);
+      const shortBeMatch = text.match(/\b(6[7-9]|7[0-9])\b/);
+
+      if (beMatch) {
+        const adFull = parseInt(beMatch[0], 10) - 543;
+        foundYear = String(adFull).slice(-2);
+      } else if (adMatch) {
+        foundYear = adMatch[1];
+      } else if (shortBeMatch) {
+        const adFull = 2500 + parseInt(shortBeMatch[1], 10) - 543;
+        foundYear = String(adFull).slice(-2);
+      }
+
+      if (foundMon && foundYear) {
+        return `${foundMon}-${foundYear}`;
+      }
+      return null;
+    }
+
+    function detectAmountFromSlipText(text) {
+      // Look for currency patterns like 1,250.00 or 8000.00 or จำนวน 500.00 บาท
+      const matches = [...text.matchAll(/(\d{1,3}(?:,\d{3})*(?:\.\d{2})|\d+\.\d{2})/g)];
+      const candidates = matches
+        .map(m => parseFloat(m[1].replace(/,/g, '')))
+        .filter(n => !isNaN(n) && n > 0 && n < 5000000);
+
+      if (candidates.length === 0) return 0;
+
+      // Prefer amount near keywords like จำนวน / amount / บาท / thb
+      const lines = text.split('\n');
+      for (const line of lines) {
+        if (/จำนวน|amount|บาท|thb|ยอดเงิน/i.test(line)) {
+          const m = line.match(/(\d{1,3}(?:,\d{3})*(?:\.\d{2})|\d+\.\d{2})/);
+          if (m) {
+            const val = parseFloat(m[1].replace(/,/g, ''));
+            if (!isNaN(val) && val > 0) return val;
+          }
+        }
+      }
+
+      // Fallback: pick the largest reasonable decimal amount (usually transaction total, ignoring 0.00 fee)
+      return Math.max(...candidates);
+    }
+
+    async function handleSlipUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+
+      // If triggered from header, open Add/Edit modal
+      if (slipScanSource === 'header') {
+        openAddModal();
+      }
+
+      const statusBox = document.getElementById('ocrStatusBox');
+      const statusText = document.getElementById('ocrStatusText');
+      const progressBar = document.getElementById('ocrProgressBar');
+      const previewImg = document.getElementById('slipPreviewImg');
+      const actionsBox = document.getElementById('ocrDetectedActions');
+      const rawTextEl = document.getElementById('ocrRawText');
+
+      statusBox.classList.remove('hidden');
+      actionsBox.classList.add('hidden');
+      progressBar.style.width = '15%';
+      statusText.textContent = 'กำลังโหลดตัวอ่านภาษาไทย-อังกฤษ...';
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        previewImg.src = e.target.result;
+        previewImg.classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+
+      try {
+        const result = await Tesseract.recognize(file, 'tha+eng', {
+          logger: (m) => {
+            if (m.status === 'recognizing text') {
+              const pct = Math.max(20, Math.round(m.progress * 100));
+              progressBar.style.width = `${pct}%`;
+              statusText.textContent = `กำลังอ่านตัวอักษรในสลิป... ${pct}%`;
+            }
+          }
+        });
+
+        const text = result.data.text || '';
+        rawTextEl.textContent = text.trim() || '(ไม่พบข้อความ)';
+
+        const detectedAmount = detectAmountFromSlipText(text);
+        const detectedMonth = detectMonthFromSlipText(text);
+        lastDetectedAmount = detectedAmount;
+
+        progressBar.style.width = '100%';
+
+        // If triggered from header and month matches an existing row, switch modal to edit that month!
+        if (slipScanSource === 'header' && detectedMonth) {
+          const existingIdx = entries.findIndex(item => item.month.toLowerCase() === detectedMonth.toLowerCase());
+          if (existingIdx >= 0) {
+            const existing = entries[existingIdx];
+            document.getElementById('modalTitle').textContent = `อัปเดตข้อมูลจากสลิป (${existing.month})`;
+            document.getElementById('editIndex').value = existingIdx;
+            document.getElementById('inputMonth').value = existing.month;
+            document.getElementById('chkJinny').checked = !!existing.paid?.Jinny;
+            document.getElementById('chkMilk').checked = !!existing.paid?.Milk;
+            document.getElementById('chkMix').checked = !!existing.paid?.Mix;
+            document.getElementById('inputIncome').value = existing.income || 0;
+            document.getElementById('inputExpense').value = existing.expense || 0;
+            document.getElementById('inputNote').value = existing.note || '';
+          } else {
+            document.getElementById('inputMonth').value = detectedMonth;
+          }
+        }
+
+        if (detectedAmount > 0) {
+          statusText.textContent = `อ่านสลิปสำเร็จ! พบยอดเงิน ฿${formatNum(detectedAmount)}${detectedMonth ? ` (เดือน ${detectedMonth})` : ''}`;
+          document.getElementById('ocrDetectedAmountBadge').textContent = `ยอดที่อ่านได้: ฿${formatNum(detectedAmount)}`;
+          actionsBox.classList.remove('hidden');
+
+          // Auto-fill convenience: if 8000, likely member contribution; otherwise add to expense if editing existing month
+          if (detectedAmount === SHARE_PER_PERSON) {
+            document.getElementById('inputIncome').value = detectedAmount;
+          } else if (slipScanSource === 'header') {
+            const currentExp = Number(document.getElementById('inputExpense').value || 0);
+            document.getElementById('inputExpense').value = currentExp + detectedAmount;
+          }
+        } else {
+          statusText.textContent = 'อ่านสลิปเสร็จแล้ว แต่ไม่พบตัวเลขยอดเงินชัดเจน กรุณากรอกตัวเลขด้านล่าง';
+        }
+      } catch (err) {
+        console.error('OCR Error:', err);
+        statusText.textContent = 'เกิดข้อผิดพลาดในการอ่านรูปภาพ กรุณาลองใหม่อีกครั้ง';
+      }
+    }
+
+    function applyDetectedAmount(mode) {
+      if (!lastDetectedAmount) return;
+      if (mode === 'expense') {
+        const cur = Number(document.getElementById('inputExpense').value || 0);
+        document.getElementById('inputExpense').value = cur + lastDetectedAmount;
+      } else if (mode === 'set_expense') {
+        document.getElementById('inputExpense').value = lastDetectedAmount;
+      } else if (mode === 'income') {
+        document.getElementById('inputIncome').value = lastDetectedAmount;
+      }
     }
 
     function formatNum(num) {
@@ -449,7 +667,15 @@
       });
     }
 
+    function resetOcrBox() {
+      document.getElementById('ocrStatusBox').classList.add('hidden');
+      document.getElementById('ocrDetectedActions').classList.add('hidden');
+      document.getElementById('slipPreviewImg').classList.add('hidden');
+      lastDetectedAmount = 0;
+    }
+
     function openEditModal(index) {
+      resetOcrBox();
       const item = entries[index];
       document.getElementById('modalTitle').textContent = `แก้ไขข้อมูลเดือน ${item.month}`;
       document.getElementById('editIndex').value = index;
@@ -465,6 +691,7 @@
     }
 
     function openAddModal() {
+      resetOcrBox();
       document.getElementById('modalTitle').textContent = 'เพิ่มเดือนใหม่';
       document.getElementById('editIndex').value = -1;
       document.getElementById('inputMonth').value = '';
