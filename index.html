@@ -6,7 +6,6 @@
   <title>บัญชี ยี่อี๊ — Jinny • Milk • Mix</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <style>
     body { font-family: 'Prompt', sans-serif; background-color: #f8fafc; color: #0f172a; }
@@ -184,7 +183,7 @@
   <script>
     const SUPABASE_URL = 'https://zqjofuoyjcznsfpijwgs.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_VM3DecTbrzmo3OB7f5FJdw_qJgKViH3';
-    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    const TABLE_ENDPOINT = `${SUPABASE_URL}/rest/v1/yee_ee_state`;
     const DOC_ID = 'main_ledger';
     const SHARE_PER_PERSON = 8000;
 
@@ -222,6 +221,8 @@
     let entries = JSON.parse(JSON.stringify(DEFAULT_ENTRIES));
     let currentYearFilter = 'ALL';
     let chartInstance = null;
+    let lastCloudString = '';
+    let isSaving = false;
 
     function setSyncStatus(state, text) {
       const badge = document.getElementById('syncBadge');
@@ -240,60 +241,79 @@
       }
     }
 
-    async function initRealtimeSync() {
-      renderAll();
+    async function fetchFromCloud(isInitial = false) {
+      if (isSaving) return;
       try {
-        const { data, error } = await supabaseClient
-          .from('yee_ee_state')
-          .select('data')
-          .eq('id', DOC_ID)
-          .maybeSingle();
+        const res = await fetch(`${TABLE_ENDPOINT}?id=eq.${DOC_ID}&select=data`, {
+          method: 'GET',
+          headers: {
+            'apikey': SUPABASE_KEY,
+            'Accept': 'application/json'
+          }
+        });
 
-        if (error) throw error;
-
-        if (data && Array.isArray(data.data)) {
-          entries = data.data;
-          renderAll();
-        } else {
-          await pushToCloud();
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(`HTTP ${res.status}: ${errText}`);
         }
 
-        setSyncStatus('online', 'ซิงค์ออนไลน์ Realtime แล้ว');
-
-        supabaseClient
-          .channel('yee_ee_changes')
-          .on('postgres_changes', {
-            event: '*',
-            schema: 'public',
-            table: 'yee_ee_state',
-            filter: `id=eq.${DOC_ID}`
-          }, (payload) => {
-            if (payload.new && Array.isArray(payload.new.data)) {
-              entries = payload.new.data;
-              renderAll();
-              setSyncStatus('online', 'อัปเดตล่าสุดเมื่อสักครู่');
-            }
-          })
-          .subscribe();
-
+        const rows = await res.json();
+        if (Array.isArray(rows) && rows.length > 0 && Array.isArray(rows[0].data)) {
+          const incomingStr = JSON.stringify(rows[0].data);
+          if (incomingStr !== lastCloudString) {
+            lastCloudString = incomingStr;
+            entries = rows[0].data;
+            renderAll();
+          }
+          setSyncStatus('online', 'ซิงค์ออนไลน์ Realtime แล้ว');
+        } else if (isInitial) {
+          await pushToCloud();
+        }
       } catch (err) {
-        console.error('Supabase sync error:', err);
-        setSyncStatus('error', 'ออฟไลน์ (ตรวจสอบตาราง Supabase)');
+        console.error('Cloud fetch error:', err);
+        setSyncStatus('error', 'เชื่อมต่อไม่สำเร็จ (กด F12 ดูรายละเอียด)');
       }
     }
 
     async function pushToCloud() {
+      isSaving = true;
       setSyncStatus('saving', 'กำลังบันทึกขึ้น Cloud...');
       try {
-        const { error } = await supabaseClient
-          .from('yee_ee_state')
-          .upsert({ id: DOC_ID, data: entries, updated_at: new Date().toISOString() });
-        if (error) throw error;
+        const payload = {
+          id: DOC_ID,
+          data: entries,
+          updated_at: new Date().toISOString()
+        };
+        const res = await fetch(`${TABLE_ENDPOINT}?on_conflict=id`, {
+          method: 'POST',
+          headers: {
+            'apikey': SUPABASE_KEY,
+            'Content-Type': 'application/json',
+            'Prefer': 'resolution=merge-duplicates,return=minimal'
+          },
+          body: JSON.stringify(payload)
+        });
+
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(`HTTP ${res.status}: ${errText}`);
+        }
+
+        lastCloudString = JSON.stringify(entries);
         setSyncStatus('online', 'ซิงค์ออนไลน์ Realtime แล้ว');
       } catch (err) {
-        console.error('Save error:', err);
+        console.error('Cloud save error:', err);
         setSyncStatus('error', 'บันทึกไม่สำเร็จ');
+      } finally {
+        isSaving = false;
       }
+    }
+
+    async function initCloudSync() {
+      renderAll();
+      await fetchFromCloud(true);
+      // Auto-sync across devices every 3 seconds
+      setInterval(() => fetchFromCloud(false), 3000);
     }
 
     function formatNum(num) {
@@ -526,7 +546,7 @@
       URL.revokeObjectURL(url);
     }
 
-    initRealtimeSync();
+    initCloudSync();
   </script>
 </body>
 </html>
