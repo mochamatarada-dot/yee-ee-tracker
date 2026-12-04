@@ -46,8 +46,18 @@
         </div>
       </div>
 
+      <!-- Page Switcher Tabs (Page 1 vs Page 2) -->
+      <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200">
+        <button onclick="switchPage('page1')" id="tabBtn_page1" class="py-2 px-3 rounded-lg text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1.5 bg-white text-indigo-700 shadow-xs">
+          <span>📒</span> หน้า 1: บัญชีเดิม (Sep-24)
+        </button>
+        <button onclick="switchPage('page2')" id="tabBtn_page2" class="py-2 px-3 rounded-lg text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-900">
+          <span>✨</span> หน้า 2: รอบใหม่ (เริ่ม Dec-26)
+        </button>
+      </div>
+
       <!-- Person-Specific Slip Scan Bar (Income vs Expense) -->
-      <div class="grid grid-cols-1 md:grid-cols-12 gap-2 pt-0.5">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-2">
         <!-- Income Side: Jinny, Milk, Mix -->
         <div class="md:col-span-7 bg-emerald-50/70 border border-emerald-200 rounded-xl p-2 flex flex-wrap items-center justify-between gap-1.5">
           <span class="text-[11px] font-bold text-emerald-800 px-1.5 flex items-center gap-1">
@@ -88,14 +98,20 @@
         <button onclick="exportCSV()" class="px-2.5 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-[11px] sm:text-xs font-medium rounded-lg transition cursor-pointer text-center truncate">
           Export CSV
         </button>
-        <button onclick="resetToLatestTable()" class="col-span-4 sm:col-span-1 sm:ml-auto px-2.5 py-1.5 bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 text-[11px] sm:text-xs font-medium rounded-lg transition cursor-pointer text-center truncate">
-          รีเซ็ตตารางล่าสุด
+        <button onclick="resetCurrentPageTable()" class="col-span-4 sm:col-span-1 sm:ml-auto px-2.5 py-1.5 bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 text-[11px] sm:text-xs font-medium rounded-lg transition cursor-pointer text-center truncate">
+          รีเซ็ตหน้านี้
         </button>
       </div>
     </div>
   </header>
 
   <main class="max-w-6xl mx-auto px-3 sm:px-4 pt-4 sm:pt-6 space-y-4 sm:space-y-6">
+
+    <!-- Active Page Banner -->
+    <div id="pageContextBanner" class="bg-indigo-50 border border-indigo-200 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
+      <span id="pageContextTitle" class="font-bold text-indigo-900">📒 กำลังดู: หน้า 1 — บัญชีชุดเดิม (Sep-24 ถึง Dec-26)</span>
+      <span id="pageContextBadge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-white text-indigo-700 border border-indigo-200 shrink-0">หน้า 1 / 2</span>
+    </div>
 
     <!-- Summary Cards: 2x2 Grid on Mobile, 4 Columns on Desktop -->
     <section class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
@@ -134,11 +150,12 @@
           <h2 class="text-sm sm:text-base font-bold text-slate-800">กราฟเปรียบเทียบรายรับ - รายจ่าย</h2>
           <p class="text-[11px] sm:text-xs text-slate-500">แสดงภาพรวมกระแสเงินสดรายเดือน</p>
         </div>
-        <div class="grid grid-cols-4 sm:flex items-center gap-1 bg-slate-100 p-1 rounded-lg text-xs" id="yearFilters">
-          <button onclick="setYearFilter('ALL')" data-year="ALL" class="filter-btn px-2.5 py-1.5 sm:py-1 rounded-md font-medium bg-white text-slate-900 shadow-xs cursor-pointer text-center">ทั้งหมด</button>
-          <button onclick="setYearFilter('24')" data-year="24" class="filter-btn px-2.5 py-1.5 sm:py-1 rounded-md font-medium text-slate-600 hover:text-slate-900 cursor-pointer text-center">2024</button>
-          <button onclick="setYearFilter('25')" data-year="25" class="filter-btn px-2.5 py-1.5 sm:py-1 rounded-md font-medium text-slate-600 hover:text-slate-900 cursor-pointer text-center">2025</button>
-          <button onclick="setYearFilter('26')" data-year="26" class="filter-btn px-2.5 py-1.5 sm:py-1 rounded-md font-medium text-slate-600 hover:text-slate-900 cursor-pointer text-center">2026</button>
+        <div class="grid grid-cols-5 sm:flex items-center gap-1 bg-slate-100 p-1 rounded-lg text-xs" id="yearFilters">
+          <button onclick="setYearFilter('ALL')" data-year="ALL" class="filter-btn px-2 py-1.5 sm:py-1 rounded-md font-medium bg-white text-slate-900 shadow-xs cursor-pointer text-center">ทั้งหมด</button>
+          <button onclick="setYearFilter('24')" data-year="24" class="filter-btn px-2 py-1.5 sm:py-1 rounded-md font-medium text-slate-600 hover:text-slate-900 cursor-pointer text-center">2024</button>
+          <button onclick="setYearFilter('25')" data-year="25" class="filter-btn px-2 py-1.5 sm:py-1 rounded-md font-medium text-slate-600 hover:text-slate-900 cursor-pointer text-center">2025</button>
+          <button onclick="setYearFilter('26')" data-year="26" class="filter-btn px-2 py-1.5 sm:py-1 rounded-md font-medium text-slate-600 hover:text-slate-900 cursor-pointer text-center">2026</button>
+          <button onclick="setYearFilter('27')" data-year="27" class="filter-btn px-2 py-1.5 sm:py-1 rounded-md font-medium text-slate-600 hover:text-slate-900 cursor-pointer text-center">2027</button>
         </div>
       </div>
       <div class="h-52 sm:h-64 w-full">
@@ -329,7 +346,55 @@
     const SUPABASE_URL = 'https://zqjofuoyjcznsfpijwgs.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_VM3DecTbrzmo3OB7f5FJdw_qJgKViH3';
     const TABLE_ENDPOINT = `${SUPABASE_URL}/rest/v1/yee_ee_state`;
-    const DOC_ID = 'main_ledger';
+
+    const PAGE_CONFIGS = {
+      page1: {
+        docId: 'main_ledger',
+        title: '📒 กำลังดู: หน้า 1 — บัญชีชุดเดิม (Sep-24 ถึง Dec-26)',
+        badge: 'หน้า 1 / 2',
+        exportFile: 'yee-ee-page1-sep24.csv',
+        defaults: [
+          { month: 'Sep-24', income: 0, expense: 12300, paid: { Jinny: false, Milk: false, Mix: false }, note: '' },
+          { month: 'Oct-24', income: 24000, expense: 16800, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
+          { month: 'Nov-24', income: 24000, expense: 17500, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
+          { month: 'Dec-24', income: 24000, expense: 9800, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
+          { month: 'Jan-25', income: 24000, expense: 21000, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
+          { month: 'Feb-25', income: 24000, expense: 9800, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
+          { month: 'Mar-25', income: 24000, expense: 24800, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
+          { month: 'Apr-25', income: 24000, expense: 13860, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
+          { month: 'May-25', income: 24000, expense: 16820, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
+          { month: 'Jun-25', income: 24000, expense: 17520, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
+          { month: 'Jul-25', income: 24000, expense: 16790, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
+          { month: 'Aug-25', income: 24000, expense: 20410, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
+          { month: 'Sep-25', income: 24000, expense: 16060, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
+          { month: 'Oct-25', income: 24000, expense: 16760, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
+          { month: 'Nov-25', income: 24000, expense: 16060, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
+          { month: 'Dec-25', income: 24000, expense: 21170, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
+          { month: 'Jan-26', income: 24000, expense: 13810, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
+          { month: 'Feb-26', income: 24000, expense: 18280, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
+          { month: 'Mar-26', income: 24000, expense: 16730, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
+          { month: 'Apr-26', income: 24000, expense: 12840, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
+          { month: 'May-26', income: 24000, expense: 22570, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
+          { month: 'Jun-26', income: 24000, expense: 16060, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
+          { month: 'Jul-26', income: 24000, expense: 10950, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
+          { month: 'Aug-26', income: 24000, expense: 22600, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
+          { month: 'Sep-26', income: 24000, expense: 16060, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
+          { month: 'Oct-26', income: 24000, expense: 4350, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
+          { month: 'Nov-26', income: 24000, expense: 32000, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
+          { month: 'Dec-26', income: 24000, expense: 0, paid: { Jinny: true, Milk: true, Mix: true }, note: '' }
+        ]
+      },
+      page2: {
+        docId: 'ledger_v2',
+        title: '✨ กำลังดู: หน้า 2 — รอบใหม่ 4 สมาชิก (เริ่ม Dec-26)',
+        badge: 'หน้า 2 / 2',
+        exportFile: 'yee-ee-page2-dec26.csv',
+        defaults: [
+          { month: 'Dec-26', income: 24000, expense: 0, paid: { Jinny: true, Milk: true, Mix: true }, note: '' }
+        ]
+      }
+    };
+
     const ALIAS_DOC_ID = 'member_aliases';
     const SHARE_PER_PERSON = 8000;
 
@@ -340,47 +405,59 @@
       Cherry: { icon: '🍒', label: '🍒 Cherry', badgeCls: 'bg-rose-100 text-rose-700' }
     };
 
-    const DEFAULT_ENTRIES = [
-      { month: 'Sep-24', income: 0, expense: 12300, paid: { Jinny: false, Milk: false, Mix: false }, note: '' },
-      { month: 'Oct-24', income: 24000, expense: 16800, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-      { month: 'Nov-24', income: 24000, expense: 17500, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-      { month: 'Dec-24', income: 24000, expense: 9800, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-      { month: 'Jan-25', income: 24000, expense: 21000, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-      { month: 'Feb-25', income: 24000, expense: 9800, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-      { month: 'Mar-25', income: 24000, expense: 24800, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-      { month: 'Apr-25', income: 24000, expense: 13860, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-      { month: 'May-25', income: 24000, expense: 16820, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-      { month: 'Jun-25', income: 24000, expense: 17520, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-      { month: 'Jul-25', income: 24000, expense: 16790, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-      { month: 'Aug-25', income: 24000, expense: 20410, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-      { month: 'Sep-25', income: 24000, expense: 16060, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-      { month: 'Oct-25', income: 24000, expense: 16760, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-      { month: 'Nov-25', income: 24000, expense: 16060, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-      { month: 'Dec-25', income: 24000, expense: 21170, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-      { month: 'Jan-26', income: 24000, expense: 13810, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-      { month: 'Feb-26', income: 24000, expense: 18280, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-      { month: 'Mar-26', income: 24000, expense: 16730, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-      { month: 'Apr-26', income: 24000, expense: 12840, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-      { month: 'May-26', income: 24000, expense: 22570, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-      { month: 'Jun-26', income: 24000, expense: 16060, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-      { month: 'Jul-26', income: 24000, expense: 10950, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-      { month: 'Aug-26', income: 24000, expense: 22600, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-      { month: 'Sep-26', income: 24000, expense: 16060, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-      { month: 'Oct-26', income: 24000, expense: 4350, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-      { month: 'Nov-26', income: 24000, expense: 32000, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-      { month: 'Dec-26', income: 24000, expense: 0, paid: { Jinny: true, Milk: true, Mix: true }, note: '' }
-    ];
-
-    let entries = JSON.parse(JSON.stringify(DEFAULT_ENTRIES));
+    let activePage = 'page1';
+    let entriesByPage = {
+      page1: JSON.parse(JSON.stringify(PAGE_CONFIGS.page1.defaults)),
+      page2: JSON.parse(JSON.stringify(PAGE_CONFIGS.page2.defaults))
+    };
+    let lastCloudStringByPage = { page1: '', page2: '' };
     let memberAliases = { Jinny: ['jinny'], Milk: ['milk'], Mix: ['mix'], Cherry: ['cherry'] };
     let currentYearFilter = 'ALL';
     let chartInstance = null;
-    let lastCloudString = '';
     let isSaving = false;
-    let slipScanMode = 'expense'; // 'income' | 'expense'
-    let slipScanPerson = 'Cherry'; // 'Jinny' | 'Milk' | 'Mix' | 'Cherry'
+    let slipScanMode = 'expense';
+    let slipScanPerson = 'Cherry';
     let slipScanSource = 'header';
     let lastDetectedAmount = 0;
+
+    function getCurrentEntries() {
+      return entriesByPage[activePage];
+    }
+
+    function setCurrentEntries(newList) {
+      entriesByPage[activePage] = newList;
+    }
+
+    function switchPage(pageKey) {
+      activePage = pageKey;
+      currentYearFilter = 'ALL';
+
+      // Update Page Tabs UI
+      ['page1', 'page2'].forEach(key => {
+        const btn = document.getElementById(`tabBtn_${key}`);
+        if (key === pageKey) {
+          btn.className = 'py-2 px-3 rounded-lg text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1.5 bg-white text-indigo-700 shadow-xs';
+        } else {
+          btn.className = 'py-2 px-3 rounded-lg text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-900';
+        }
+      });
+
+      // Update Page Banner
+      const cfg = PAGE_CONFIGS[pageKey];
+      document.getElementById('pageContextTitle').textContent = cfg.title;
+      document.getElementById('pageContextBadge').textContent = cfg.badge;
+
+      // Reset Year Filter UI
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        if (btn.dataset.year === 'ALL') {
+          btn.className = 'filter-btn px-2 py-1.5 sm:py-1 rounded-md font-medium bg-white text-slate-900 shadow-xs cursor-pointer text-center';
+        } else {
+          btn.className = 'filter-btn px-2 py-1.5 sm:py-1 rounded-md font-medium text-slate-600 hover:text-slate-900 cursor-pointer text-center';
+        }
+      });
+
+      renderAll();
+    }
 
     function setSyncStatus(state, text) {
       const badge = document.getElementById('syncBadge');
@@ -399,10 +476,10 @@
       }
     }
 
-    async function fetchFromCloud(isInitial = false) {
+    async function fetchAllFromCloud(isInitial = false) {
       if (isSaving) return;
       try {
-        const res = await fetch(`${TABLE_ENDPOINT}?id=in.(${DOC_ID},${ALIAS_DOC_ID})&select=id,data`, {
+        const res = await fetch(`${TABLE_ENDPOINT}?id=in.(main_ledger,ledger_v2,${ALIAS_DOC_ID})&select=id,data`, {
           method: 'GET',
           headers: {
             'apikey': SUPABASE_KEY,
@@ -413,37 +490,55 @@
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
         const rows = await res.json();
-        const ledgerRow = rows.find(r => r.id === DOC_ID);
+        const p1Row = rows.find(r => r.id === 'main_ledger');
+        const p2Row = rows.find(r => r.id === 'ledger_v2');
         const aliasRow = rows.find(r => r.id === ALIAS_DOC_ID);
 
         if (aliasRow && aliasRow.data) {
           memberAliases = { Jinny: ['jinny'], Milk: ['milk'], Mix: ['mix'], Cherry: ['cherry'], ...aliasRow.data };
         }
 
-        if (ledgerRow && Array.isArray(ledgerRow.data)) {
-          const incomingStr = JSON.stringify(ledgerRow.data);
-          if (incomingStr !== lastCloudString) {
-            lastCloudString = incomingStr;
-            entries = ledgerRow.data;
-            renderAll();
+        let needsRender = false;
+
+        if (p1Row && Array.isArray(p1Row.data)) {
+          const s1 = JSON.stringify(p1Row.data);
+          if (s1 !== lastCloudStringByPage.page1) {
+            lastCloudStringByPage.page1 = s1;
+            entriesByPage.page1 = p1Row.data;
+            if (activePage === 'page1') needsRender = true;
           }
-          setSyncStatus('online', 'ซิงค์แล้ว');
         } else if (isInitial) {
-          await pushToCloud();
+          await pushPageToCloud('page1');
         }
+
+        if (p2Row && Array.isArray(p2Row.data)) {
+          const s2 = JSON.stringify(p2Row.data);
+          if (s2 !== lastCloudStringByPage.page2) {
+            lastCloudStringByPage.page2 = s2;
+            entriesByPage.page2 = p2Row.data;
+            if (activePage === 'page2') needsRender = true;
+          }
+        } else if (isInitial) {
+          await pushPageToCloud('page2');
+        }
+
+        if (needsRender) renderAll();
+        setSyncStatus('online', 'ซิงค์แล้ว');
       } catch (err) {
         console.error('Cloud fetch error:', err);
         setSyncStatus('error', 'ออฟไลน์');
       }
     }
 
-    async function pushToCloud() {
+    async function pushPageToCloud(targetPageKey = activePage) {
       isSaving = true;
       setSyncStatus('saving', 'กำลังบันทึก...');
       try {
+        const cfg = PAGE_CONFIGS[targetPageKey];
+        const dataToSave = entriesByPage[targetPageKey];
         const payload = {
-          id: DOC_ID,
-          data: entries,
+          id: cfg.docId,
+          data: dataToSave,
           updated_at: new Date().toISOString()
         };
         const res = await fetch(`${TABLE_ENDPOINT}?on_conflict=id`, {
@@ -458,7 +553,7 @@
 
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
-        lastCloudString = JSON.stringify(entries);
+        lastCloudStringByPage[targetPageKey] = JSON.stringify(dataToSave);
         setSyncStatus('online', 'ซิงค์แล้ว');
       } catch (err) {
         console.error('Cloud save error:', err);
@@ -470,8 +565,8 @@
 
     async function initCloudSync() {
       renderAll();
-      await fetchFromCloud(true);
-      setInterval(() => fetchFromCloud(false), 3000);
+      await fetchAllFromCloud(true);
+      setInterval(() => fetchAllFromCloud(false), 3000);
     }
 
     // --- Alias Settings ---
@@ -526,8 +621,8 @@
 
     // --- Person-Specific Slip OCR Logic ---
     function triggerPersonScan(mode, person, source) {
-      slipScanMode = mode;       // 'income' or 'expense'
-      slipScanPerson = person;   // 'Jinny' | 'Milk' | 'Mix' | 'Cherry'
+      slipScanMode = mode;
+      slipScanPerson = person;
       slipScanSource = source;
       const input = document.getElementById('slipFileInput');
       input.value = '';
@@ -606,6 +701,8 @@
       const file = event.target.files?.[0];
       if (!file) return;
 
+      const currentList = getCurrentEntries();
+
       if (slipScanSource === 'header') {
         openAddModal();
         document.getElementById('chkJinny').checked = false;
@@ -669,11 +766,10 @@
 
         progressBar.style.width = '100%';
 
-        // If opened from header and month exists in ledger, load that month
         if (slipScanSource === 'header' && detectedMonth) {
-          const existingIdx = entries.findIndex(item => item.month.toLowerCase() === detectedMonth.toLowerCase());
+          const existingIdx = currentList.findIndex(item => item.month.toLowerCase() === detectedMonth.toLowerCase());
           if (existingIdx >= 0) {
-            const existing = entries[existingIdx];
+            const existing = currentList[existingIdx];
             document.getElementById('modalTitle').textContent = `บันทึก${slipScanMode === 'income' ? 'รายได้' : 'รายจ่าย'} (${existing.month})`;
             document.getElementById('editIndex').value = existingIdx;
             document.getElementById('inputMonth').value = existing.month;
@@ -694,7 +790,6 @@
           actionsBox.classList.remove('hidden');
 
           if (slipScanMode === 'income') {
-            // Check the selected income person's box (Jinny, Milk, or Mix)
             const chk = document.getElementById(`chk${slipScanPerson}`);
             if (chk && !chk.checked) {
               chk.checked = true;
@@ -702,7 +797,6 @@
             const curInc = Number(document.getElementById('inputIncome').value || 0);
             document.getElementById('inputIncome').value = curInc + detectedAmount;
           } else {
-            // Expense side (Cherry)
             const curExp = Number(document.getElementById('inputExpense').value || 0);
             document.getElementById('inputExpense').value = curExp + detectedAmount;
             const noteInput = document.getElementById('inputNote');
@@ -738,28 +832,30 @@
     }
 
     function toggleMember(index, member) {
-      const item = entries[index];
+      const list = getCurrentEntries();
+      const item = list[index];
       item.paid[member] = !item.paid[member];
       const count = ['Jinny', 'Milk', 'Mix'].filter(m => item.paid[m]).length;
       item.income = count * SHARE_PER_PERSON;
       renderAll();
-      pushToCloud();
+      pushPageToCloud(activePage);
     }
 
     function setYearFilter(year) {
       currentYearFilter = year;
       document.querySelectorAll('.filter-btn').forEach(btn => {
         if (btn.dataset.year === year) {
-          btn.className = 'filter-btn px-2.5 py-1.5 sm:py-1 rounded-md font-medium bg-white text-slate-900 shadow-xs cursor-pointer text-center';
+          btn.className = 'filter-btn px-2 py-1.5 sm:py-1 rounded-md font-medium bg-white text-slate-900 shadow-xs cursor-pointer text-center';
         } else {
-          btn.className = 'filter-btn px-2.5 py-1.5 sm:py-1 rounded-md font-medium text-slate-600 hover:text-slate-900 cursor-pointer text-center';
+          btn.className = 'filter-btn px-2 py-1.5 sm:py-1 rounded-md font-medium text-slate-600 hover:text-slate-900 cursor-pointer text-center';
         }
       });
       renderAll();
     }
 
     function renderAll() {
-      const filtered = entries
+      const currentList = getCurrentEntries();
+      const filtered = currentList
         .map((item, originalIndex) => ({ ...item, originalIndex }))
         .filter(item => currentYearFilter === 'ALL' || item.month.endsWith('-' + currentYearFilter));
 
@@ -768,7 +864,7 @@
       let incomeMonths = 0;
       let jinnySum = 0, milkSum = 0, mixSum = 0;
 
-      entries.forEach(item => {
+      currentList.forEach(item => {
         totalIncome += Number(item.income || 0);
         totalExpense += Number(item.expense || 0);
         if (item.income > 0) incomeMonths++;
@@ -781,7 +877,7 @@
       document.getElementById('totalIncomeEl').textContent = `฿${formatNum(totalIncome)}`;
       document.getElementById('incomeSubEl').textContent = `จาก ${incomeMonths} เดือนที่มีรายรับ`;
       document.getElementById('totalExpenseEl').textContent = `฿${formatNum(totalExpense)}`;
-      document.getElementById('expenseSubEl').textContent = `เฉลี่ย ฿${formatNum(Math.round(totalExpense / (entries.length || 1)))} / เดือน`;
+      document.getElementById('expenseSubEl').textContent = `เฉลี่ย ฿${formatNum(Math.round(totalExpense / (currentList.length || 1)))} / เดือน`;
 
       const netEl = document.getElementById('netBalanceEl');
       netEl.textContent = `${net >= 0 ? '+' : ''}฿${formatNum(net)}`;
@@ -827,7 +923,7 @@
         `;
       }).join('');
 
-      // Render Mobile Cards List (No Horizontal Scroll)
+      // Render Mobile Cards List
       const mobileList = document.getElementById('mobileLedgerList');
       mobileList.innerHTML = filtered.map(item => {
         const idx = item.originalIndex;
@@ -925,8 +1021,8 @@
 
     function openEditModal(index) {
       resetOcrBox();
-      const item = entries[index];
-      document.getElementById('modalTitle').textContent = `แก้ไขข้อมูลเดือน ${item.month}`;
+      const item = getCurrentEntries()[index];
+      document.getElementById('modalTitle').textContent = `แก้ไขข้อมูลเดือน ${item.month} (${activePage === 'page1' ? 'หน้า 1' : 'หน้า 2'})`;
       document.getElementById('editIndex').value = index;
       document.getElementById('inputMonth').value = item.month;
       document.getElementById('chkJinny').checked = !!item.paid?.Jinny;
@@ -941,7 +1037,7 @@
 
     function openAddModal() {
       resetOcrBox();
-      document.getElementById('modalTitle').textContent = 'เพิ่มเดือนใหม่';
+      document.getElementById('modalTitle').textContent = `เพิ่มเดือนใหม่ (${activePage === 'page1' ? 'หน้า 1' : 'หน้า 2'})`;
       document.getElementById('editIndex').value = -1;
       document.getElementById('inputMonth').value = '';
       document.getElementById('chkJinny').checked = true;
@@ -970,6 +1066,7 @@
     function saveModalEntry(e) {
       e.preventDefault();
       const idx = parseInt(document.getElementById('editIndex').value, 10);
+      const list = getCurrentEntries();
       const record = {
         month: document.getElementById('inputMonth').value.trim(),
         income: Number(document.getElementById('inputIncome').value || 0),
@@ -983,26 +1080,28 @@
       };
 
       if (idx >= 0) {
-        entries[idx] = record;
+        list[idx] = record;
       } else {
-        entries.push(record);
+        list.push(record);
       }
 
       closeModal();
       renderAll();
-      pushToCloud();
+      pushPageToCloud(activePage);
     }
 
-    function resetToLatestTable() {
-      if (!confirm('ยืนยันรีเซ็ตข้อมูลทั้งหมดบน Cloud ให้ตรงกับตารางล่าสุด (Sep-24 ถึง Dec-26)?')) return;
-      entries = JSON.parse(JSON.stringify(DEFAULT_ENTRIES));
+    function resetCurrentPageTable() {
+      const pageLabel = activePage === 'page1' ? 'หน้า 1 (Sep-24 ถึง Dec-26)' : 'หน้า 2 (เริ่ม Dec-26 รายรับ 24,000)';
+      if (!confirm(`ยืนยันรีเซ็ตข้อมูลเฉพาะ ${pageLabel} ให้กลับเป็นค่าเริ่มต้น?`)) return;
+      setCurrentEntries(JSON.parse(JSON.stringify(PAGE_CONFIGS[activePage].defaults)));
       renderAll();
-      pushToCloud();
+      pushPageToCloud(activePage);
     }
 
     function exportCSV() {
+      const list = getCurrentEntries();
       const headers = ['เดือน', 'Jinny (รับ)', 'Milk (รับ)', 'Mix (รับ)', 'รายรับรวม', 'รายจ่าย (Cherry)', 'คงเหลือ', 'หมายเหตุ'];
-      const rows = entries.map(e => [
+      const rows = list.map(e => [
         e.month,
         e.paid?.Jinny ? 'จ่ายแล้ว' : 'ยังไม่จ่าย',
         e.paid?.Milk ? 'จ่ายแล้ว' : 'ยังไม่จ่าย',
@@ -1017,7 +1116,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'yee-ee-ledger.csv';
+      a.download = PAGE_CONFIGS[activePage].exportFile;
       a.click();
       URL.revokeObjectURL(url);
     }
