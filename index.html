@@ -52,7 +52,7 @@
           <span>📒</span> หน้า 1: บัญชีเดิม (Sep-24)
         </button>
         <button onclick="switchPage('page2')" id="tabBtn_page2" class="py-2 px-3 rounded-lg text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-900">
-          <span>✨</span> หน้า 2: รอบใหม่ (เริ่ม Dec-26)
+          <span>✨</span> หน้า 2: รอบใหม่ (เริ่ม Jan-27)
         </button>
       </div>
 
@@ -266,7 +266,7 @@
         <input type="hidden" id="editIndex" value="-1" />
 
         <div>
-          <label class="block text-xs font-medium text-slate-700 mb-1">เดือน (เช่น Dec-26, Jan-27)</label>
+          <label class="block text-xs font-medium text-slate-700 mb-1">เดือน (เช่น Jan-27, Feb-27)</label>
           <input type="text" id="inputMonth" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
 
@@ -385,12 +385,12 @@
         ]
       },
       page2: {
-        docId: 'ledger_v2',
-        title: '✨ กำลังดู: หน้า 2 — รอบใหม่ 4 สมาชิก (เริ่ม Dec-26)',
+        docId: 'ledger_2027',
+        title: '✨ กำลังดู: หน้า 2 — รอบใหม่ 4 สมาชิก (เริ่ม Jan-27)',
         badge: 'หน้า 2 / 2',
-        exportFile: 'yee-ee-page2-dec26.csv',
+        exportFile: 'yee-ee-page2-jan27.csv',
         defaults: [
-          { month: 'Dec-26', income: 24000, expense: 0, paid: { Jinny: true, Milk: true, Mix: true }, note: '' }
+          { month: 'Jan-27', income: 24000, expense: 0, paid: { Jinny: true, Milk: true, Mix: true }, note: '' }
         ]
       }
     };
@@ -432,7 +432,6 @@
       activePage = pageKey;
       currentYearFilter = 'ALL';
 
-      // Update Page Tabs UI
       ['page1', 'page2'].forEach(key => {
         const btn = document.getElementById(`tabBtn_${key}`);
         if (key === pageKey) {
@@ -442,12 +441,10 @@
         }
       });
 
-      // Update Page Banner
       const cfg = PAGE_CONFIGS[pageKey];
       document.getElementById('pageContextTitle').textContent = cfg.title;
       document.getElementById('pageContextBadge').textContent = cfg.badge;
 
-      // Reset Year Filter UI
       document.querySelectorAll('.filter-btn').forEach(btn => {
         if (btn.dataset.year === 'ALL') {
           btn.className = 'filter-btn px-2 py-1.5 sm:py-1 rounded-md font-medium bg-white text-slate-900 shadow-xs cursor-pointer text-center';
@@ -479,7 +476,7 @@
     async function fetchAllFromCloud(isInitial = false) {
       if (isSaving) return;
       try {
-        const res = await fetch(`${TABLE_ENDPOINT}?id=in.(main_ledger,ledger_v2,${ALIAS_DOC_ID})&select=id,data`, {
+        const res = await fetch(`${TABLE_ENDPOINT}?id=in.(main_ledger,ledger_2027,${ALIAS_DOC_ID})&select=id,data`, {
           method: 'GET',
           headers: {
             'apikey': SUPABASE_KEY,
@@ -491,7 +488,7 @@
 
         const rows = await res.json();
         const p1Row = rows.find(r => r.id === 'main_ledger');
-        const p2Row = rows.find(r => r.id === 'ledger_v2');
+        const p2Row = rows.find(r => r.id === 'ledger_2027');
         const aliasRow = rows.find(r => r.id === ALIAS_DOC_ID);
 
         if (aliasRow && aliasRow.data) {
@@ -1091,7 +1088,7 @@
     }
 
     function resetCurrentPageTable() {
-      const pageLabel = activePage === 'page1' ? 'หน้า 1 (Sep-24 ถึง Dec-26)' : 'หน้า 2 (เริ่ม Dec-26 รายรับ 24,000)';
+      const pageLabel = activePage === 'page1' ? 'หน้า 1 (Sep-24 ถึง Dec-26)' : 'หน้า 2 (เริ่ม Jan-27 รายรับ 24,000)';
       if (!confirm(`ยืนยันรีเซ็ตข้อมูลเฉพาะ ${pageLabel} ให้กลับเป็นค่าเริ่มต้น?`)) return;
       setCurrentEntries(JSON.parse(JSON.stringify(PAGE_CONFIGS[activePage].defaults)));
       renderAll();
