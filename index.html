@@ -172,7 +172,7 @@
     <section class="card overflow-hidden">
       <div class="p-4 sm:p-5 border-b border-slate-100">
         <h2 class="text-sm sm:text-base font-bold text-slate-800">บันทึกรายรับ - รายจ่ายรายเดือน</h2>
-        <p class="text-[11px] sm:text-xs text-slate-500 mt-0.5">ฝั่งรายได้: 🌸 Jinny • 🥛 Milk • ⚡ Mix (8,000 ฿/คน) | ฝั่งรายจ่าย: 🍒 Cherry • 🥛 Milk</p>
+        <p class="text-[11px] sm:text-xs text-slate-500 mt-0.5">กด <b>แก้ไข</b> เพื่อเพิ่ม/แก้/ลบรายการรายจ่ายย่อยทีละรายการ หรือกด <b>🗑️ ลบ</b> เพื่อลบทั้งเดือน</p>
       </div>
 
       <!-- Mobile Card View -->
@@ -190,7 +190,7 @@
               <th class="py-3.5 px-4 text-right">รายรับ (฿)</th>
               <th class="py-3.5 px-4 text-right">รายจ่าย — 🍒 Cherry / 🥛 Milk (฿)</th>
               <th class="py-3.5 px-4 text-right">คงเหลือเดือนนี้</th>
-              <th class="py-3.5 px-4">หมายเหตุ</th>
+              <th class="py-3.5 px-4">รายละเอียดรายจ่าย / หมายเหตุ</th>
               <th class="py-3.5 px-4 text-center">จัดการ</th>
             </tr>
           </thead>
@@ -204,7 +204,7 @@
 
   <!-- Edit / Add / Slip Scanner Modal -->
   <div id="entryModal" class="fixed inset-0 bg-slate-900/50 hidden items-end sm:items-center justify-center z-50 sm:p-4 overflow-y-auto">
-    <div class="bg-white rounded-t-2xl sm:rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-xl space-y-4 max-h-[92vh] overflow-y-auto">
+    <div class="bg-white rounded-t-2xl sm:rounded-2xl max-w-xl w-full p-5 sm:p-6 shadow-xl space-y-4 max-h-[94vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <h3 id="modalTitle" class="text-base font-bold text-slate-900">แก้ไขข้อมูลเดือน</h3>
         <button onclick="closeModal()" class="w-8 h-8 flex items-center justify-center rounded-full bg-slate-100 text-slate-500 hover:text-slate-700 text-lg cursor-pointer">&times;</button>
@@ -245,11 +245,11 @@
           </div>
         </div>
 
-        <!-- OCR Progress & Preview -->
-        <div id="ocrStatusBox" class="hidden space-y-2 pt-2 border-t border-slate-200">
-          <div class="flex items-center gap-3">
+        <!-- OCR Progress, Read Amount vs Total Summary & Preview -->
+        <div id="ocrStatusBox" class="hidden space-y-2.5 pt-2 border-t border-slate-200">
+          <div class="flex items-start gap-3">
             <img id="slipPreviewImg" src="" alt="Slip Preview" class="w-14 h-20 object-cover rounded-lg border border-slate-200 hidden shrink-0" />
-            <div class="flex-1 min-w-0 space-y-1">
+            <div class="flex-1 min-w-0 space-y-1.5">
               <div class="flex flex-wrap items-center gap-1.5">
                 <span id="ocrModeTag" class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-700">โหมดสแกน</span>
                 <span id="ocrMemberTag" class="hidden text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-100 text-indigo-700">ผู้รับผิดชอบ: -</span>
@@ -258,10 +258,26 @@
               <div class="w-full bg-slate-200 rounded-full h-1.5">
                 <div id="ocrProgressBar" class="bg-indigo-600 h-1.5 rounded-full transition-all duration-200" style="width: 10%"></div>
               </div>
-              <div id="ocrDetectedActions" class="hidden pt-1 flex flex-wrap items-center gap-1.5">
-                <span id="ocrDetectedAmountBadge" class="text-xs font-bold text-slate-800 bg-white border border-slate-300 px-2 py-0.5 rounded">฿0</span>
-                <button type="button" onclick="applyDetectedAmount('add_income')" class="text-[11px] px-2 py-1 bg-emerald-600 text-white rounded hover:bg-emerald-700 cursor-pointer">+ บวกรายได้</button>
-                <button type="button" onclick="applyDetectedAmount('add_expense')" class="text-[11px] px-2 py-1 bg-rose-600 text-white rounded hover:bg-rose-700 cursor-pointer">+ บวกรายจ่าย</button>
+
+              <!-- Clear Read Amount vs New Total Breakdown -->
+              <div id="ocrSummaryBreakdown" class="hidden bg-white border border-slate-200 rounded-lg p-2.5 space-y-1 text-xs">
+                <div class="flex justify-between text-slate-500">
+                  <span id="ocrPrevLabel">ยอดเดิมก่อนสแกน:</span>
+                  <span id="ocrPrevValue" class="font-medium">฿0</span>
+                </div>
+                <div class="flex justify-between text-indigo-700 font-bold">
+                  <span>ยอดที่อ่านได้จากสลิปนี้:</span>
+                  <span id="ocrReadValue">+฿0</span>
+                </div>
+                <div class="flex justify-between border-t border-slate-100 pt-1 text-slate-900 font-bold text-sm">
+                  <span id="ocrNewTotalLabel">ยอดรวมใหม่ทั้งหมด:</span>
+                  <span id="ocrNewTotalValue" class="text-emerald-600">฿0</span>
+                </div>
+              </div>
+
+              <div id="ocrDetectedActions" class="hidden pt-0.5 flex flex-wrap items-center gap-1.5">
+                <button type="button" onclick="applyDetectedAmount('add_income')" class="text-[11px] px-2.5 py-1 bg-emerald-600 text-white rounded hover:bg-emerald-700 cursor-pointer">+ บวกรายได้อีกครั้ง</button>
+                <button type="button" onclick="applyDetectedAmount('add_expense')" class="text-[11px] px-2.5 py-1 bg-rose-600 text-white rounded hover:bg-rose-700 cursor-pointer">+ บวกรายจ่ายอีกครั้ง</button>
               </div>
             </div>
           </div>
@@ -272,48 +288,72 @@
         </div>
       </div>
 
-      <form id="entryForm" onsubmit="saveModalEntry(event)" class="space-y-3.5">
+      <form id="entryForm" onsubmit="saveModalEntry(event)" class="space-y-4">
         <input type="hidden" id="editIndex" value="-1" />
 
         <div>
           <label class="block text-xs font-medium text-slate-700 mb-1">เดือน (เช่น Dec-26, Jan-27)</label>
-          <input type="text" id="inputMonth" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <input type="text" id="inputMonth" required onblur="syncMonthIfExists()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <p id="monthMatchHint" class="hidden text-[11px] text-amber-600 mt-1">⚠️ พบเดือนนี้อยู่แล้วในตาราง ระบบจะอัปเดตรวมเข้าเดือนนี้โดยไม่สร้างแถวซ้ำ</p>
         </div>
 
-        <div>
-          <label class="block text-xs font-medium text-slate-700 mb-1.5">ผู้รับผิดชอบรายได้ (คนละ 8,000 ฿)</label>
+        <!-- Income Side -->
+        <div class="bg-emerald-50/40 border border-emerald-200 rounded-xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-bold text-emerald-800">📥 ฝั่งรายได้ (คนละ 8,000 ฿)</label>
+            <div class="flex items-center gap-1.5">
+              <span class="text-[11px] text-emerald-700">รวมรายได้ (฿):</span>
+              <input type="number" id="inputIncome" min="0" step="any" required class="w-28 px-2.5 py-1 border border-emerald-300 bg-white rounded-lg text-sm font-bold text-right text-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+          </div>
           <div class="grid grid-cols-3 gap-2">
-            <label class="flex items-center justify-center gap-1.5 p-2.5 border border-pink-200 bg-pink-50/40 rounded-lg cursor-pointer hover:bg-pink-50 text-xs font-medium">
+            <label class="flex items-center justify-center gap-1.5 p-2 border border-pink-200 bg-white rounded-lg cursor-pointer hover:bg-pink-50 text-xs font-medium">
               <input type="checkbox" id="chkJinny" onchange="recalcModalIncome()" class="w-4 h-4 rounded text-pink-600" /> 🌸 Jinny
             </label>
-            <label class="flex items-center justify-center gap-1.5 p-2.5 border border-sky-200 bg-sky-50/40 rounded-lg cursor-pointer hover:bg-sky-50 text-xs font-medium">
+            <label class="flex items-center justify-center gap-1.5 p-2 border border-sky-200 bg-white rounded-lg cursor-pointer hover:bg-sky-50 text-xs font-medium">
               <input type="checkbox" id="chkMilk" onchange="recalcModalIncome()" class="w-4 h-4 rounded text-sky-600" /> 🥛 Milk
             </label>
-            <label class="flex items-center justify-center gap-1.5 p-2.5 border border-amber-200 bg-amber-50/40 rounded-lg cursor-pointer hover:bg-amber-50 text-xs font-medium">
+            <label class="flex items-center justify-center gap-1.5 p-2 border border-amber-200 bg-white rounded-lg cursor-pointer hover:bg-amber-50 text-xs font-medium">
               <input type="checkbox" id="chkMix" onchange="recalcModalIncome()" class="w-4 h-4 rounded text-amber-600" /> ⚡ Mix
             </label>
           </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-medium text-emerald-700 mb-1">รายรับรวม (฿)</label>
-            <input type="number" id="inputIncome" min="0" step="any" required class="w-full px-3 py-2 border border-emerald-300 bg-emerald-50/30 rounded-lg text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        <!-- Expense Side: Itemized Editable Expense List -->
+        <div class="bg-rose-50/40 border border-rose-200 rounded-xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <label class="text-xs font-bold text-rose-800">📤 รายละเอียดรายจ่าย (🍒 Cherry / 🥛 Milk)</label>
+              <p class="text-[10px] text-slate-500">เพิ่ม แก้ไข หรือลบรายการย่อยได้ทีละรายการ ยอดรวมจะคำนวณให้อัตโนมัติ</p>
+            </div>
+            <button type="button" onclick="addExpenseItemRow('Cherry', '', 0)" class="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-medium rounded-lg shrink-0 cursor-pointer">
+              + เพิ่มรายการย่อย
+            </button>
           </div>
-          <div>
-            <label class="block text-xs font-medium text-rose-700 mb-1">รายจ่ายรวม — 🍒 Cherry / 🥛 Milk (฿)</label>
-            <input type="number" id="inputExpense" min="0" step="any" required class="w-full px-3 py-2 border border-rose-300 bg-rose-50/30 rounded-lg text-sm font-medium focus:outline-none focus:ring-2 focus:ring-rose-500" />
+
+          <div id="expenseItemsContainer" class="space-y-2">
+            <!-- Dynamic editable expense items rendered here -->
+          </div>
+
+          <div class="flex items-center justify-between pt-2 border-t border-rose-200/70">
+            <span class="text-xs font-bold text-rose-800">ยอดรายจ่ายรวมทั้งหมดของเดือน (฿):</span>
+            <input type="number" id="inputExpense" min="0" step="any" required class="w-32 px-2.5 py-1.5 border border-rose-300 bg-white rounded-lg text-sm font-bold text-right text-rose-700 focus:outline-none focus:ring-2 focus:ring-rose-500" />
           </div>
         </div>
 
         <div>
-          <label class="block text-xs font-medium text-slate-700 mb-1">หมายเหตุ (รายการจ่ายของ Cherry / Milk และบันทึกช่วยจำ)</label>
-          <input type="text" id="inputNote" placeholder="เช่น Cherry จ่าย 339฿ (ยา), Milk จ่ายค่าไฟ..." class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <label class="block text-xs font-medium text-slate-700 mb-1">หมายเหตุเพิ่มเติม</label>
+          <input type="text" id="inputNote" placeholder="สรุปรายการหรือบันทึกเพิ่มเติม..." class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
 
-        <div class="grid grid-cols-2 sm:flex sm:justify-end gap-2 pt-2">
-          <button type="button" onclick="closeModal()" class="px-4 py-2.5 sm:py-2 text-xs font-medium text-slate-600 bg-slate-100 sm:bg-transparent hover:bg-slate-100 rounded-lg cursor-pointer">ยกเลิก</button>
-          <button type="submit" class="px-4 py-2.5 sm:py-2 text-xs font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg shadow-sm cursor-pointer">บันทึกและซิงค์</button>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+          <button type="button" id="modalDeleteBtn" onclick="deleteCurrentModalEntry()" class="hidden px-3 py-2 text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg cursor-pointer">
+            🗑️ ลบเดือนนี้
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer">ยกเลิก</button>
+            <button type="submit" class="px-4 py-2 text-xs font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg shadow-sm cursor-pointer">บันทึกและซิงค์</button>
+          </div>
         </div>
       </form>
     </div>
@@ -364,34 +404,34 @@
         badge: 'หน้า 1 / 2',
         exportFile: 'yee-ee-page1-sep24.csv',
         defaults: [
-          { month: 'Sep-24', income: 0, expense: 12300, paid: { Jinny: false, Milk: false, Mix: false }, note: '' },
-          { month: 'Oct-24', income: 24000, expense: 16800, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-          { month: 'Nov-24', income: 24000, expense: 17500, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-          { month: 'Dec-24', income: 24000, expense: 9800, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-          { month: 'Jan-25', income: 24000, expense: 21000, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-          { month: 'Feb-25', income: 24000, expense: 9800, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-          { month: 'Mar-25', income: 24000, expense: 24800, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-          { month: 'Apr-25', income: 24000, expense: 13860, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-          { month: 'May-25', income: 24000, expense: 16820, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-          { month: 'Jun-25', income: 24000, expense: 17520, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-          { month: 'Jul-25', income: 24000, expense: 16790, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-          { month: 'Aug-25', income: 24000, expense: 20410, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-          { month: 'Sep-25', income: 24000, expense: 16060, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-          { month: 'Oct-25', income: 24000, expense: 16760, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-          { month: 'Nov-25', income: 24000, expense: 16060, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-          { month: 'Dec-25', income: 24000, expense: 21170, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-          { month: 'Jan-26', income: 24000, expense: 13810, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-          { month: 'Feb-26', income: 24000, expense: 18280, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-          { month: 'Mar-26', income: 24000, expense: 16730, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-          { month: 'Apr-26', income: 24000, expense: 12840, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-          { month: 'May-26', income: 24000, expense: 22570, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-          { month: 'Jun-26', income: 24000, expense: 16060, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-          { month: 'Jul-26', income: 24000, expense: 10950, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-          { month: 'Aug-26', income: 24000, expense: 22600, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-          { month: 'Sep-26', income: 24000, expense: 16060, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-          { month: 'Oct-26', income: 24000, expense: 4350, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-          { month: 'Nov-26', income: 24000, expense: 32000, paid: { Jinny: true, Milk: true, Mix: true }, note: '' },
-          { month: 'Dec-26', income: 24000, expense: 0, paid: { Jinny: true, Milk: true, Mix: true }, note: '' }
+          { month: 'Sep-24', income: 0, expense: 12300, paid: { Jinny: false, Milk: false, Mix: false }, expenseItems: [], note: '' },
+          { month: 'Oct-24', income: 24000, expense: 16800, paid: { Jinny: true, Milk: true, Mix: true }, expenseItems: [], note: '' },
+          { month: 'Nov-24', income: 24000, expense: 17500, paid: { Jinny: true, Milk: true, Mix: true }, expenseItems: [], note: '' },
+          { month: 'Dec-24', income: 24000, expense: 9800, paid: { Jinny: true, Milk: true, Mix: true }, expenseItems: [], note: '' },
+          { month: 'Jan-25', income: 24000, expense: 21000, paid: { Jinny: true, Milk: true, Mix: true }, expenseItems: [], note: '' },
+          { month: 'Feb-25', income: 24000, expense: 9800, paid: { Jinny: true, Milk: true, Mix: true }, expenseItems: [], note: '' },
+          { month: 'Mar-25', income: 24000, expense: 24800, paid: { Jinny: true, Milk: true, Mix: true }, expenseItems: [], note: '' },
+          { month: 'Apr-25', income: 24000, expense: 13860, paid: { Jinny: true, Milk: true, Mix: true }, expenseItems: [], note: '' },
+          { month: 'May-25', income: 24000, expense: 16820, paid: { Jinny: true, Milk: true, Mix: true }, expenseItems: [], note: '' },
+          { month: 'Jun-25', income: 24000, expense: 17520, paid: { Jinny: true, Milk: true, Mix: true }, expenseItems: [], note: '' },
+          { month: 'Jul-25', income: 24000, expense: 16790, paid: { Jinny: true, Milk: true, Mix: true }, expenseItems: [], note: '' },
+          { month: 'Aug-25', income: 24000, expense: 20410, paid: { Jinny: true, Milk: true, Mix: true }, expenseItems: [], note: '' },
+          { month: 'Sep-25', income: 24000, expense: 16060, paid: { Jinny: true, Milk: true, Mix: true }, expenseItems: [], note: '' },
+          { month: 'Oct-25', income: 24000, expense: 16760, paid: { Jinny: true, Milk: true, Mix: true }, expenseItems: [], note: '' },
+          { month: 'Nov-25', income: 24000, expense: 16060, paid: { Jinny: true, Milk: true, Mix: true }, expenseItems: [], note: '' },
+          { month: 'Dec-25', income: 24000, expense: 21170, paid: { Jinny: true, Milk: true, Mix: true }, expenseItems: [], note: '' },
+          { month: 'Jan-26', income: 24000, expense: 13810, paid: { Jinny: true, Milk: true, Mix: true }, expenseItems: [], note: '' },
+          { month: 'Feb-26', income: 24000, expense: 18280, paid: { Jinny: true, Milk: true, Mix: true }, expenseItems: [], note: '' },
+          { month: 'Mar-26', income: 24000, expense: 16730, paid: { Jinny: true, Milk: true, Mix: true }, expenseItems: [], note: '' },
+          { month: 'Apr-26', income: 24000, expense: 12840, paid: { Jinny: true, Milk: true, Mix: true }, expenseItems: [], note: '' },
+          { month: 'May-26', income: 24000, expense: 22570, paid: { Jinny: true, Milk: true, Mix: true }, expenseItems: [], note: '' },
+          { month: 'Jun-26', income: 24000, expense: 16060, paid: { Jinny: true, Milk: true, Mix: true }, expenseItems: [], note: '' },
+          { month: 'Jul-26', income: 24000, expense: 10950, paid: { Jinny: true, Milk: true, Mix: true }, expenseItems: [], note: '' },
+          { month: 'Aug-26', income: 24000, expense: 22600, paid: { Jinny: true, Milk: true, Mix: true }, expenseItems: [], note: '' },
+          { month: 'Sep-26', income: 24000, expense: 16060, paid: { Jinny: true, Milk: true, Mix: true }, expenseItems: [], note: '' },
+          { month: 'Oct-26', income: 24000, expense: 4350, paid: { Jinny: true, Milk: true, Mix: true }, expenseItems: [], note: '' },
+          { month: 'Nov-26', income: 24000, expense: 32000, paid: { Jinny: true, Milk: true, Mix: true }, expenseItems: [], note: '' },
+          { month: 'Dec-26', income: 24000, expense: 0, paid: { Jinny: true, Milk: true, Mix: true }, expenseItems: [], note: '' }
         ]
       },
       page2: {
@@ -400,7 +440,7 @@
         badge: 'หน้า 2 / 2',
         exportFile: 'yee-ee-page2-jan27.csv',
         defaults: [
-          { month: 'Jan-27', income: 24000, expense: 0, paid: { Jinny: true, Milk: true, Mix: true }, note: '' }
+          { month: 'Jan-27', income: 24000, expense: 0, paid: { Jinny: true, Milk: true, Mix: true }, expenseItems: [], note: '' }
         ]
       }
     };
@@ -429,13 +469,52 @@
     let slipScanPerson = 'Cherry';
     let slipScanSource = 'header';
     let lastDetectedAmount = 0;
+    let modalExpenseItems = [];
+
+    function normalizeMonthKey(m) {
+      return String(m || '').trim().toLowerCase().replace(/\s+/g, '');
+    }
+
+    function deduplicateEntries(list) {
+      const map = new Map();
+      for (const item of list) {
+        const key = normalizeMonthKey(item.month);
+        if (!key) continue;
+        if (!map.has(key)) {
+          map.set(key, {
+            ...item,
+            month: String(item.month).trim(),
+            paid: { Jinny: false, Milk: false, Mix: false, ...(item.paid || {}) },
+            expenseItems: Array.isArray(item.expenseItems) ? item.expenseItems : []
+          });
+        } else {
+          // Merge duplicate month entries safely
+          const existing = map.get(key);
+          existing.paid.Jinny = existing.paid.Jinny || !!item.paid?.Jinny;
+          existing.paid.Milk = existing.paid.Milk || !!item.paid?.Milk;
+          existing.paid.Mix = existing.paid.Mix || !!item.paid?.Mix;
+          existing.income = Math.max(Number(existing.income || 0), Number(item.income || 0));
+          const mergedItems = [...(existing.expenseItems || []), ...(item.expenseItems || [])];
+          existing.expenseItems = mergedItems;
+          if (mergedItems.length > 0) {
+            existing.expense = mergedItems.reduce((sum, x) => sum + Number(x.amount || 0), 0);
+          } else {
+            existing.expense = Number(existing.expense || 0) + Number(item.expense || 0);
+          }
+          if (item.note && !existing.note.includes(item.note)) {
+            existing.note = existing.note ? `${existing.note}, ${item.note}` : item.note;
+          }
+        }
+      }
+      return Array.from(map.values());
+    }
 
     function getCurrentEntries() {
       return entriesByPage[activePage];
     }
 
     function setCurrentEntries(newList) {
-      entriesByPage[activePage] = newList;
+      entriesByPage[activePage] = deduplicateEntries(newList);
     }
 
     function switchPage(pageKey) {
@@ -508,10 +587,11 @@
         let needsRender = false;
 
         if (p1Row && Array.isArray(p1Row.data)) {
-          const s1 = JSON.stringify(p1Row.data);
+          const clean1 = deduplicateEntries(p1Row.data);
+          const s1 = JSON.stringify(clean1);
           if (s1 !== lastCloudStringByPage.page1) {
             lastCloudStringByPage.page1 = s1;
-            entriesByPage.page1 = p1Row.data;
+            entriesByPage.page1 = clean1;
             if (activePage === 'page1') needsRender = true;
           }
         } else if (isInitial) {
@@ -519,10 +599,11 @@
         }
 
         if (p2Row && Array.isArray(p2Row.data)) {
-          const s2 = JSON.stringify(p2Row.data);
+          const clean2 = deduplicateEntries(p2Row.data);
+          const s2 = JSON.stringify(clean2);
           if (s2 !== lastCloudStringByPage.page2) {
             lastCloudStringByPage.page2 = s2;
-            entriesByPage.page2 = p2Row.data;
+            entriesByPage.page2 = clean2;
             if (activePage === 'page2') needsRender = true;
           }
         } else if (isInitial) {
@@ -542,6 +623,7 @@
       setSyncStatus('saving', 'กำลังบันทึก...');
       try {
         const cfg = PAGE_CONFIGS[targetPageKey];
+        entriesByPage[targetPageKey] = deduplicateEntries(entriesByPage[targetPageKey]);
         const dataToSave = entriesByPage[targetPageKey];
         const payload = {
           id: cfg.docId,
@@ -574,6 +656,114 @@
       renderAll();
       await fetchAllFromCloud(true);
       setInterval(() => fetchAllFromCloud(false), 3000);
+    }
+
+    // --- Delete Entry Functions ---
+    function deleteMonthEntry(index) {
+      const list = getCurrentEntries();
+      const target = list[index];
+      if (!target) return;
+      if (!confirm(`ยืนยันลบข้อมูลเดือน "${target.month}" ออกจากตาราง?`)) return;
+      list.splice(index, 1);
+      renderAll();
+      pushPageToCloud(activePage);
+    }
+
+    function deleteCurrentModalEntry() {
+      const idx = parseInt(document.getElementById('editIndex').value, 10);
+      if (idx < 0) return;
+      const list = getCurrentEntries();
+      const target = list[idx];
+      if (!target) return;
+      if (!confirm(`ยืนยันลบข้อมูลเดือน "${target.month}" ออกจากตาราง?`)) return;
+      list.splice(idx, 1);
+      closeModal();
+      renderAll();
+      pushPageToCloud(activePage);
+    }
+
+    // --- Itemized Expense Rows inside Modal ---
+    function renderExpenseItemRows() {
+      const container = document.getElementById('expenseItemsContainer');
+      if (modalExpenseItems.length === 0) {
+        container.innerHTML = `<p class="text-[11px] text-slate-400 text-center py-2 bg-white rounded-lg border border-rose-100">ยังไม่มีรายการย่อย (กด "+ เพิ่มรายการย่อย" หรือกรอกยอดรวมด้านล่างได้โดยตรง)</p>`;
+        return;
+      }
+
+      container.innerHTML = modalExpenseItems.map((item, i) => `
+        <div class="grid grid-cols-12 gap-1.5 items-center bg-white p-2 rounded-lg border border-rose-100">
+          <select onchange="updateExpenseItem(${i}, 'payer', this.value)" class="col-span-4 sm:col-span-3 px-1.5 py-1.5 border border-slate-200 rounded text-xs font-medium bg-slate-50">
+            <option value="Cherry" ${item.payer === 'Cherry' ? 'selected' : ''}>🍒 Cherry</option>
+            <option value="Milk" ${item.payer === 'Milk' ? 'selected' : ''}>🥛 Milk</option>
+          </select>
+          <input type="text" value="${(item.title || '').replace(/"/g, '&quot;')}" onchange="updateExpenseItem(${i}, 'title', this.value)" placeholder="รายการ (เช่น ยา, ค่าน้ำ)" class="col-span-4 sm:col-span-5 px-2 py-1.5 border border-slate-200 rounded text-xs" />
+          <input type="number" step="any" min="0" value="${item.amount || 0}" oninput="updateExpenseItem(${i}, 'amount', this.value)" class="col-span-3 px-2 py-1.5 border border-rose-200 rounded text-xs font-bold text-right text-rose-600" />
+          <button type="button" onclick="removeExpenseItemRow(${i})" class="col-span-1 text-rose-500 hover:text-rose-700 font-bold text-sm text-center cursor-pointer" title="ลบรายการนี้">&times;</button>
+        </div>
+      `).join('');
+    }
+
+    function addExpenseItemRow(payer = 'Cherry', title = '', amount = 0) {
+      // If there was an existing lump-sum expense with 0 itemized rows, preserve it as the first row before adding new
+      const currentTotalExp = Number(document.getElementById('inputExpense').value || 0);
+      if (modalExpenseItems.length === 0 && currentTotalExp > 0 && amount > 0) {
+        modalExpenseItems.push({ payer: 'Cherry', title: 'ยอดรายจ่ายเดิม', amount: currentTotalExp });
+      }
+      modalExpenseItems.push({ payer, title, amount: Number(amount || 0) });
+      renderExpenseItemRows();
+      recalcExpenseFromItems();
+    }
+
+    function updateExpenseItem(idx, field, val) {
+      if (!modalExpenseItems[idx]) return;
+      modalExpenseItems[idx][field] = field === 'amount' ? Number(val || 0) : val;
+      if (field === 'amount') {
+        recalcExpenseFromItems();
+      }
+    }
+
+    function removeExpenseItemRow(idx) {
+      modalExpenseItems.splice(idx, 1);
+      renderExpenseItemRows();
+      recalcExpenseFromItems();
+    }
+
+    function recalcExpenseFromItems() {
+      const sum = modalExpenseItems.reduce((acc, item) => acc + Number(item.amount || 0), 0);
+      document.getElementById('inputExpense').value = sum;
+    }
+
+    // --- Prevent Duplicate Month when Typing in Modal ---
+    function syncMonthIfExists() {
+      const idx = parseInt(document.getElementById('editIndex').value, 10);
+      const typedMonth = document.getElementById('inputMonth').value.trim();
+      const hint = document.getElementById('monthMatchHint');
+      if (!typedMonth) {
+        hint.classList.add('hidden');
+        return;
+      }
+
+      const list = getCurrentEntries();
+      const foundIdx = list.findIndex(item => normalizeMonthKey(item.month) === normalizeMonthKey(typedMonth));
+
+      if (foundIdx >= 0 && foundIdx !== idx) {
+        // Load existing month data into modal so it updates instead of duplicating
+        const existing = list[foundIdx];
+        document.getElementById('editIndex').value = foundIdx;
+        document.getElementById('modalTitle').textContent = `อัปเดตข้อมูลเดือน ${existing.month} (${activePage === 'page1' ? 'หน้า 1' : 'หน้า 2'})`;
+        document.getElementById('chkJinny').checked = !!existing.paid?.Jinny;
+        document.getElementById('chkMilk').checked = !!existing.paid?.Milk;
+        document.getElementById('chkMix').checked = !!existing.paid?.Mix;
+        document.getElementById('inputIncome').value = existing.income || 0;
+        document.getElementById('inputExpense').value = existing.expense || 0;
+        document.getElementById('inputNote').value = existing.note || '';
+        modalExpenseItems = JSON.parse(JSON.stringify(existing.expenseItems || []));
+        renderExpenseItemRows();
+        document.getElementById('modalDeleteBtn').classList.remove('hidden');
+        hint.classList.remove('hidden');
+      } else {
+        hint.classList.add('hidden');
+      }
     }
 
     // --- Alias Settings ---
@@ -643,12 +833,10 @@
           ctx.fillRect(0, 0, canvas.width, canvas.height);
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
-          // Convert to high-contrast grayscale to strip bank watermarks (ttb, kbank, scb)
           const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
           const data = imageData.data;
           for (let i = 0; i < data.length; i += 4) {
             const gray = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-            // Boost dark text and push light watermark backgrounds toward pure white
             const enhanced = gray > 185 ? 255 : Math.max(0, (gray - 60) * 1.45);
             data[i] = data[i + 1] = data[i + 2] = enhanced;
           }
@@ -677,7 +865,6 @@
     }
 
     function detectMonthFromSlipText(text) {
-      // Normalize OCR glitches around Thai month abbreviations
       const cleaned = text.replace(/\s+/g, ' ').toLowerCase();
       const monthPatterns = [
         { regex: /ม\.?\s*ค\.?|jan/i, mon: 'Jan' },
@@ -724,7 +911,6 @@
     }
 
     function detectAmountFromSlipText(text) {
-      // Fix spaces around decimal dots or commas caused by OCR (e.g., "339 . 00" -> "339.00")
       const normalized = text
         .replace(/(\d)\s*\.\s*(\d{2})\b/g, '$1.$2')
         .replace(/(\d)\s*,\s*(\d{3})/g, '$1,$2');
@@ -733,9 +919,7 @@
       const allCandidates = [];
 
       for (const line of lines) {
-        // Skip fee lines (e.g., "ค่าธรรมเนียม 0.00")
         if (/ค่าธรรมเนียม|fee/i.test(line)) continue;
-
         const matches = [...line.matchAll(/(\d{1,3}(?:,\d{3})+\.\d{2}|\d+\.\d{2})/g)];
         for (const m of matches) {
           const val = parseFloat(m[1].replace(/,/g, ''));
@@ -747,15 +931,12 @@
 
       if (allCandidates.length === 0) return 0;
 
-      // Priority 1: Line with currency keyword
       const keywordHit = allCandidates.find(c => /จำนวน|amount|บาท|thb|ยอดเงิน|โอนเงิน/i.test(c.line));
       if (keywordHit) return keywordHit.val;
 
-      // Priority 2: Standalone decimal amount line (standard for ttb, K PLUS, SCB)
       const standaloneHit = allCandidates.find(c => /^\s*[\d,]+\.\d{2}\s*(บาท|thb)?\s*$/i.test(c.line));
       if (standaloneHit) return standaloneHit.val;
 
-      // Fallback: largest non-zero amount
       return Math.max(...allCandidates.map(c => c.val));
     }
 
@@ -763,18 +944,28 @@
       const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
       for (let i = 0; i < lines.length; i++) {
         if (/บันทึกช่วยจำ|บันทึก|memo|note/i.test(lines[i])) {
-          // Check same line after keyword (e.g., "บันทึกช่วยจำ ยา")
           const inline = lines[i].replace(/.*(?:บันทึกช่วยจำ|บันทึก|memo|note)\s*[:\-]?\s*/i, '').trim();
           if (inline && inline.length <= 40 && !/รหัสอ้างอิง|ref/i.test(inline)) {
             return inline;
           }
-          // Check next line
           if (lines[i + 1] && !/รหัสอ้างอิง|ref/i.test(lines[i + 1]) && lines[i + 1].length <= 40) {
             return lines[i + 1];
           }
         }
       }
       return '';
+    }
+
+    function showOcrBreakdown(prevVal, readVal, newTotalVal, mode) {
+      const box = document.getElementById('ocrSummaryBreakdown');
+      box.classList.remove('hidden');
+      document.getElementById('ocrPrevLabel').textContent = mode === 'income' ? 'รายรับเดิมก่อนสแกน:' : 'รายจ่ายเดิมก่อนสแกน:';
+      document.getElementById('ocrPrevValue').textContent = `฿${formatNum(prevVal)}`;
+      document.getElementById('ocrReadValue').textContent = `+฿${formatNum(readVal)}`;
+      document.getElementById('ocrNewTotalLabel').textContent = mode === 'income' ? 'รายรับรวมใหม่:' : 'รายจ่ายรวมใหม่:';
+      const totalEl = document.getElementById('ocrNewTotalValue');
+      totalEl.textContent = `฿${formatNum(newTotalVal)}`;
+      totalEl.className = mode === 'income' ? 'text-emerald-600' : 'text-rose-600';
     }
 
     async function handleSlipUpload(event) {
@@ -804,6 +995,7 @@
 
       statusBox.classList.remove('hidden');
       actionsBox.classList.add('hidden');
+      document.getElementById('ocrSummaryBreakdown').classList.add('hidden');
       memberTag.classList.remove('hidden');
       memberTag.textContent = badgeInfo.label;
       memberTag.className = `text-[10px] font-bold px-2 py-0.5 rounded ${badgeInfo.badgeCls}`;
@@ -851,8 +1043,9 @@
 
         progressBar.style.width = '100%';
 
+        // Match existing month so we never create duplicate month rows
         if (slipScanSource === 'header' && detectedMonth) {
-          const existingIdx = currentList.findIndex(item => item.month.toLowerCase() === detectedMonth.toLowerCase());
+          const existingIdx = currentList.findIndex(item => normalizeMonthKey(item.month) === normalizeMonthKey(detectedMonth));
           if (existingIdx >= 0) {
             const existing = currentList[existingIdx];
             document.getElementById('modalTitle').textContent = `บันทึก${slipScanMode === 'income' ? 'รายได้' : 'รายจ่าย'} (${existing.month})`;
@@ -864,31 +1057,32 @@
             document.getElementById('inputIncome').value = existing.income || 0;
             document.getElementById('inputExpense').value = existing.expense || 0;
             document.getElementById('inputNote').value = existing.note || '';
+            modalExpenseItems = JSON.parse(JSON.stringify(existing.expenseItems || []));
+            renderExpenseItemRows();
+            document.getElementById('modalDeleteBtn').classList.remove('hidden');
           } else {
             document.getElementById('inputMonth').value = detectedMonth;
           }
         }
 
         if (detectedAmount > 0) {
-          statusText.textContent = `อ่านสำเร็จ! ยอด ฿${formatNum(detectedAmount)}${detectedMonth ? ` (${detectedMonth})` : ''}`;
-          document.getElementById('ocrDetectedAmountBadge').textContent = `฿${formatNum(detectedAmount)}`;
+          statusText.textContent = `อ่านสลิปสำเร็จ!${detectedMonth ? ` เดือน ${detectedMonth}` : ''}`;
           actionsBox.classList.remove('hidden');
 
           if (slipScanMode === 'income') {
+            const prevInc = Number(document.getElementById('inputIncome').value || 0);
             const chk = document.getElementById(`chk${slipScanPerson}`);
             if (chk && !chk.checked) {
               chk.checked = true;
             }
-            const curInc = Number(document.getElementById('inputIncome').value || 0);
-            document.getElementById('inputIncome').value = curInc + detectedAmount;
+            const newInc = prevInc + detectedAmount;
+            document.getElementById('inputIncome').value = newInc;
+            showOcrBreakdown(prevInc, detectedAmount, newInc, 'income');
           } else {
-            // Expense side (Cherry or Milk)
-            const curExp = Number(document.getElementById('inputExpense').value || 0);
-            document.getElementById('inputExpense').value = curExp + detectedAmount;
-            const noteInput = document.getElementById('inputNote');
-            const memoSuffix = detectedMemo ? ` (${detectedMemo})` : '';
-            const newNoteTag = `${slipScanPerson} จ่าย ${formatNum(detectedAmount)}฿${memoSuffix}`;
-            noteInput.value = noteInput.value ? `${noteInput.value}, ${newNoteTag}` : newNoteTag;
+            const prevExp = Number(document.getElementById('inputExpense').value || 0);
+            addExpenseItemRow(slipScanPerson, detectedMemo || 'รายการจากสลิป', detectedAmount);
+            const newExp = Number(document.getElementById('inputExpense').value || 0);
+            showOcrBreakdown(prevExp, detectedAmount, newExp, 'expense');
           }
         } else {
           statusText.textContent = 'อ่านเสร็จแล้ว แต่ไม่พบยอดเงินชัดเจน กรุณากรอกด้านล่าง';
@@ -906,11 +1100,15 @@
     function applyDetectedAmount(mode) {
       if (!lastDetectedAmount) return;
       if (mode === 'add_expense') {
-        const cur = Number(document.getElementById('inputExpense').value || 0);
-        document.getElementById('inputExpense').value = cur + lastDetectedAmount;
+        const prev = Number(document.getElementById('inputExpense').value || 0);
+        addExpenseItemRow(slipScanPerson || 'Cherry', 'รายการเพิ่มเติม', lastDetectedAmount);
+        const next = Number(document.getElementById('inputExpense').value || 0);
+        showOcrBreakdown(prev, lastDetectedAmount, next, 'expense');
       } else if (mode === 'add_income') {
-        const cur = Number(document.getElementById('inputIncome').value || 0);
-        document.getElementById('inputIncome').value = cur + lastDetectedAmount;
+        const prev = Number(document.getElementById('inputIncome').value || 0);
+        const next = prev + lastDetectedAmount;
+        document.getElementById('inputIncome').value = next;
+        showOcrBreakdown(prev, lastDetectedAmount, next, 'income');
       }
     }
 
@@ -938,6 +1136,21 @@
         }
       });
       renderAll();
+    }
+
+    function buildExpenseSummaryText(item) {
+      const parts = [];
+      if (Array.isArray(item.expenseItems) && item.expenseItems.length > 0) {
+        item.expenseItems.forEach(sub => {
+          const icon = sub.payer === 'Milk' ? '🥛' : '🍒';
+          const label = sub.title ? `${sub.title} ` : '';
+          parts.push(`${icon}${sub.payer}: ${label}${formatNum(sub.amount)}฿`);
+        });
+      }
+      if (item.note) {
+        parts.push(item.note);
+      }
+      return parts.join(' | ');
     }
 
     function renderAll() {
@@ -979,6 +1192,7 @@
       tbody.innerHTML = filtered.map(item => {
         const idx = item.originalIndex;
         const diff = Number(item.income || 0) - Number(item.expense || 0);
+        const summaryText = buildExpenseSummaryText(item);
         const memberBtn = (name, icon, activeColor) => {
           const isPaid = item.paid?.[name];
           const cls = isPaid
@@ -1002,9 +1216,10 @@
             <td class="py-3 px-4 text-right font-semibold whitespace-nowrap ${diff >= 0 ? 'text-slate-700' : 'text-rose-600'}">
               ${diff >= 0 ? '+' : ''}${formatNum(diff)}
             </td>
-            <td class="py-3 px-4 text-xs text-slate-500 max-w-xs truncate">${item.note || '-'}</td>
-            <td class="py-3 px-4 text-center whitespace-nowrap">
-              <button onclick="openEditModal(${idx})" class="text-xs font-medium text-indigo-600 hover:text-indigo-800 px-2 py-1 rounded hover:bg-indigo-50 cursor-pointer">แก้ไข / สแกน</button>
+            <td class="py-3 px-4 text-xs text-slate-600 max-w-xs truncate" title="${summaryText}">${summaryText || '-'}</td>
+            <td class="py-3 px-4 text-center whitespace-nowrap space-x-1">
+              <button onclick="openEditModal(${idx})" class="text-xs font-medium text-indigo-600 hover:text-indigo-800 px-2 py-1 rounded hover:bg-indigo-50 cursor-pointer">แก้ไข</button>
+              <button onclick="deleteMonthEntry(${idx})" class="text-xs font-medium text-rose-600 hover:text-rose-800 px-2 py-1 rounded hover:bg-rose-50 cursor-pointer" title="ลบเดือนนี้">🗑️ ลบ</button>
             </td>
           </tr>
         `;
@@ -1015,6 +1230,7 @@
       mobileList.innerHTML = filtered.map(item => {
         const idx = item.originalIndex;
         const diff = Number(item.income || 0) - Number(item.expense || 0);
+        const summaryText = buildExpenseSummaryText(item);
         const mobileMemberBtn = (name, icon, activeColor) => {
           const isPaid = item.paid?.[name];
           const cls = isPaid
@@ -1025,16 +1241,21 @@
 
         return `
           <div class="p-3.5 space-y-2.5 bg-white">
-            <div class="flex items-center justify-between">
-              <div class="flex items-center gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
                 <span class="text-sm font-bold text-slate-900">${item.month}</span>
                 <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${diff >= 0 ? 'bg-indigo-50 text-indigo-700' : 'bg-rose-50 text-rose-700'}">
                   สุทธิ ${diff >= 0 ? '+' : ''}${formatNum(diff)} ฿
                 </span>
               </div>
-              <button onclick="openEditModal(${idx})" class="text-xs font-medium text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-lg active:bg-indigo-100 cursor-pointer">
-                แก้ไข / สแกน
-              </button>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button onclick="openEditModal(${idx})" class="text-xs font-medium text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-lg active:bg-indigo-100 cursor-pointer">
+                  แก้ไข
+                </button>
+                <button onclick="deleteMonthEntry(${idx})" class="text-xs font-medium text-rose-600 bg-rose-50 px-2 py-1 rounded-lg active:bg-rose-100 cursor-pointer" title="ลบเดือนนี้">
+                  🗑️
+                </button>
+              </div>
             </div>
 
             <div class="grid grid-cols-3 gap-1.5">
@@ -1054,7 +1275,7 @@
               </div>
             </div>
 
-            ${item.note ? `<p class="text-[11px] text-slate-500 bg-slate-50 px-2.5 py-1 rounded-md">📝 ${item.note}</p>` : ''}
+            ${summaryText ? `<p class="text-[11px] text-slate-600 bg-slate-50 px-2.5 py-1.5 rounded-md leading-relaxed">📝 ${summaryText}</p>` : ''}
           </div>
         `;
       }).join('');
@@ -1102,7 +1323,9 @@
     function resetOcrBox() {
       document.getElementById('ocrStatusBox').classList.add('hidden');
       document.getElementById('ocrDetectedActions').classList.add('hidden');
+      document.getElementById('ocrSummaryBreakdown').classList.add('hidden');
       document.getElementById('slipPreviewImg').classList.add('hidden');
+      document.getElementById('monthMatchHint').classList.add('hidden');
       lastDetectedAmount = 0;
     }
 
@@ -1118,6 +1341,11 @@
       document.getElementById('inputIncome').value = item.income || 0;
       document.getElementById('inputExpense').value = item.expense || 0;
       document.getElementById('inputNote').value = item.note || '';
+
+      modalExpenseItems = JSON.parse(JSON.stringify(item.expenseItems || []));
+      renderExpenseItemRows();
+      document.getElementById('modalDeleteBtn').classList.remove('hidden');
+
       document.getElementById('entryModal').classList.remove('hidden');
       document.getElementById('entryModal').classList.add('flex');
     }
@@ -1133,6 +1361,11 @@
       document.getElementById('inputIncome').value = 24000;
       document.getElementById('inputExpense').value = 0;
       document.getElementById('inputNote').value = '';
+
+      modalExpenseItems = [];
+      renderExpenseItemRows();
+      document.getElementById('modalDeleteBtn').classList.add('hidden');
+
       document.getElementById('entryModal').classList.remove('hidden');
       document.getElementById('entryModal').classList.add('flex');
     }
@@ -1152,10 +1385,18 @@
 
     function saveModalEntry(e) {
       e.preventDefault();
-      const idx = parseInt(document.getElementById('editIndex').value, 10);
+      let idx = parseInt(document.getElementById('editIndex').value, 10);
       const list = getCurrentEntries();
+      const monthName = document.getElementById('inputMonth').value.trim();
+
+      // Prevent duplicate month rows on save
+      if (idx < 0) {
+        const dupIdx = list.findIndex(item => normalizeMonthKey(item.month) === normalizeMonthKey(monthName));
+        if (dupIdx >= 0) idx = dupIdx;
+      }
+
       const record = {
-        month: document.getElementById('inputMonth').value.trim(),
+        month: monthName,
         income: Number(document.getElementById('inputIncome').value || 0),
         expense: Number(document.getElementById('inputExpense').value || 0),
         paid: {
@@ -1163,6 +1404,7 @@
           Milk: document.getElementById('chkMilk').checked,
           Mix: document.getElementById('chkMix').checked
         },
+        expenseItems: modalExpenseItems.filter(it => Number(it.amount || 0) > 0 || (it.title && it.title.trim() !== '')),
         note: document.getElementById('inputNote').value.trim()
       };
 
@@ -1172,6 +1414,7 @@
         list.push(record);
       }
 
+      setCurrentEntries(list);
       closeModal();
       renderAll();
       pushPageToCloud(activePage);
@@ -1187,7 +1430,7 @@
 
     function exportCSV() {
       const list = getCurrentEntries();
-      const headers = ['เดือน', 'Jinny (รับ)', 'Milk (รับ)', 'Mix (รับ)', 'รายรับรวม', 'รายจ่าย (Cherry/Milk)', 'คงเหลือ', 'หมายเหตุ'];
+      const headers = ['เดือน', 'Jinny (รับ)', 'Milk (รับ)', 'Mix (รับ)', 'รายรับรวม', 'รายจ่ายรวม', 'คงเหลือ', 'รายละเอียดรายจ่ายและหมายเหตุ'];
       const rows = list.map(e => [
         e.month,
         e.paid?.Jinny ? 'จ่ายแล้ว' : 'ยังไม่จ่าย',
@@ -1196,7 +1439,7 @@
         e.income || 0,
         e.expense || 0,
         (e.income || 0) - (e.expense || 0),
-        `"${(e.note || '').replace(/"/g, '""')}"`
+        `"${buildExpenseSummaryText(e).replace(/"/g, '""')}"`
       ]);
       const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
