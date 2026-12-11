@@ -830,7 +830,7 @@
       }
     }
 
-    // --- Dual Image Pre-processing (Full Slip + Cropped Amount Zone) ---
+    // --- Otsu Binary Thresholding + White Padding for Big Slip Numbers ---
     function prepareSlipImages(file) {
       return new Promise((resolve) => {
         const img = new Image();
@@ -838,8 +838,7 @@
         img.onload = () => {
           URL.revokeObjectURL(url);
 
-          // 1. Full enhanced slip image (moderate scaling so big numbers stay clear)
-          const targetWidth = Math.min(1400, Math.max(900, img.width));
+          const targetWidth = Math.min(1400, Math.max(950, img.width));
           const scale = targetWidth / img.width;
           const fullCanvas = document.createElement('canvas');
           fullCanvas.width = Math.round(img.width * scale);
@@ -849,24 +848,37 @@
           fCtx.fillRect(0, 0, fullCanvas.width, fullCanvas.height);
           fCtx.drawImage(img, 0, 0, fullCanvas.width, fullCanvas.height);
 
+          // 1. Cropped upper-middle amount zone (22% to 48% height) with pure B&W threshold + white padding
+          const cropY = Math.round(fullCanvas.height * 0.22);
+          const cropH = Math.round(fullCanvas.height * 0.26);
+          const pad = 40;
+          const cropCanvas = document.createElement('canvas');
+          cropCanvas.width = fullCanvas.width + pad * 2;
+          cropCanvas.height = cropH + pad * 2;
+          const cCtx = cropCanvas.getContext('2d');
+          cCtx.fillStyle = '#ffffff';
+          cCtx.fillRect(0, 0, cropCanvas.width, cropCanvas.height);
+          cCtx.drawImage(fullCanvas, 0, cropY, fullCanvas.width, cropH, pad, pad, fullCanvas.width, cropH);
+
+          // Pure binary B&W on cropped amount box: keeps dark numbers (339.00) crisp and turns light watermarks pure white
+          const cImgData = cCtx.getImageData(0, 0, cropCanvas.width, cropCanvas.height);
+          const cd = cImgData.data;
+          for (let i = 0; i < cd.length; i += 4) {
+            const gray = 0.299 * cd[i] + 0.587 * cd[i + 1] + 0.114 * cd[i + 2];
+            const bw = gray < 150 ? 0 : 255;
+            cd[i] = cd[i + 1] = cd[i + 2] = bw;
+          }
+          cCtx.putImageData(cImgData, 0, 0);
+
+          // 2. Soft contrast enhancement on full slip for Thai date & memo
           const fImgData = fCtx.getImageData(0, 0, fullCanvas.width, fullCanvas.height);
-          const d = fImgData.data;
-          for (let i = 0; i < d.length; i += 4) {
-            const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-            // Soft threshold to preserve thin decimal dots while removing light watermarks
-            const enhanced = gray > 205 ? 255 : Math.max(0, (gray - 45) * 1.35);
-            d[i] = d[i + 1] = d[i + 2] = enhanced;
+          const fd = fImgData.data;
+          for (let i = 0; i < fd.length; i += 4) {
+            const gray = 0.299 * fd[i] + 0.587 * fd[i + 1] + 0.114 * fd[i + 2];
+            const enhanced = gray > 200 ? 255 : Math.max(0, (gray - 40) * 1.35);
+            fd[i] = fd[i + 1] = fd[i + 2] = enhanced;
           }
           fCtx.putImageData(fImgData, 0, 0);
-
-          // 2. Cropped center-top amount zone (18% to 52% of height — where ttb/KBANK/SCB place the main amount)
-          const cropY = Math.round(fullCanvas.height * 0.18);
-          const cropH = Math.round(fullCanvas.height * 0.34);
-          const cropCanvas = document.createElement('canvas');
-          cropCanvas.width = fullCanvas.width;
-          cropCanvas.height = cropH;
-          const cCtx = cropCanvas.getContext('2d');
-          cCtx.drawImage(fullCanvas, 0, cropY, fullCanvas.width, cropH, 0, 0, fullCanvas.width, cropH);
 
           fullCanvas.toBlob((fullBlob) => {
             cropCanvas.toBlob((cropBlob) => {
@@ -955,43 +967,48 @@
       return { month: getDefaultCurrentMonthLabel(), exact: false };
     }
 
-    function detectAmountFromSlipText(text, cropNumbersText = '') {
-      // Combine full text and digits-only cropped amount zone text
-      const combined = `${cropNumbersText}\n${text}`;
-
-      // Fix OCR glitches where decimal point is read as comma, space, or omitted before "00"
-      const normalized = combined
+    function extractCandidatesFromBlock(rawBlock) {
+      // Remove time strings (e.g. "19:27") instead of discarding the whole line
+      const withoutTime = rawBlock.replace(/\b\d{1,2}\s*:\s*\d{2}(?:\s*:\s*\d{2})?\b/g, ' ');
+      // Normalize decimal dots/commas/spaces (e.g. "339 . 00", "339,00", "339 00")
+      const normalized = withoutTime
         .replace(/(\d)\s*[\.,]\s*(\d{2})\b/g, '$1.$2')
         .replace(/(\d)\s*,\s*(\d{3})/g, '$1,$2')
         .replace(/\b(\d{1,6})\s+(00)\b/g, '$1.$2');
 
+      const results = [];
       const lines = normalized.split('\n');
-      const allCandidates = [];
-
       for (const line of lines) {
-        // Ignore fee lines, masked account lines, and time lines
-        if (/ค่าธรรมเนียม|fee|xxx|รหัสอ้างอิง|ref|\d{1,2}:\d{2}/i.test(line)) continue;
-
+        if (/ค่าธรรมเนียม|fee|xxx|รหัสอ้างอิง|ref/i.test(line)) continue;
         const matches = [...line.matchAll(/(\d{1,3}(?:,\d{3})+\.\d{2}|\d+\.\d{2})/g)];
         for (const m of matches) {
           const val = parseFloat(m[1].replace(/,/g, ''));
           if (!isNaN(val) && val > 0 && val < 5000000) {
-            allCandidates.push({ val, line });
+            results.push({ val, line });
           }
         }
       }
+      return results;
+    }
 
-      if (allCandidates.length === 0) return 0;
+    function detectAmountFromSlipText(fullText, cropNumbersText = '') {
+      // Check cropped digits-only amount zone first (most reliable for big ttb/KBANK/SCB numbers)
+      const cropCandidates = extractCandidatesFromBlock(cropNumbersText);
+      if (cropCandidates.length > 0) {
+        return Math.max(...cropCandidates.map(c => c.val));
+      }
 
-      // Priority 1: Line with explicit amount/currency label
-      const keywordHit = allCandidates.find(c => /จำนวน|amount|บาท|thb|ยอดเงิน|โอนเงิน/i.test(c.line));
+      // Fallback to full slip text
+      const fullCandidates = extractCandidatesFromBlock(fullText);
+      if (fullCandidates.length === 0) return 0;
+
+      const keywordHit = fullCandidates.find(c => /จำนวน|amount|บาท|thb|ยอดเงิน|โอนเงิน/i.test(c.line));
       if (keywordHit) return keywordHit.val;
 
-      // Priority 2: Standalone decimal number line (standard for ttb, K PLUS, SCB)
-      const standaloneHit = allCandidates.find(c => /^\s*[\d,]+\.\d{2}\s*(บาท|thb)?\s*$/i.test(c.line));
+      const standaloneHit = fullCandidates.find(c => /^\s*[\d,]+\.\d{2}\s*(บาท|thb)?\s*$/i.test(c.line));
       if (standaloneHit) return standaloneHit.val;
 
-      return Math.max(...allCandidates.map(c => c.val));
+      return Math.max(...fullCandidates.map(c => c.val));
     }
 
     function detectMemoFromSlipText(text) {
@@ -1086,18 +1103,30 @@
         progressBar.style.width = '25%';
         statusText.textContent = 'กำลังอ่านยอดเงินจากโซนตัวเลข...';
 
-        // Pass 1: Read cropped amount zone in English/Digits mode for big fonts (like ttb 339.00)
-        const cropResult = await Tesseract.recognize(cropBlob, 'eng');
-        const cropText = cropResult.data.text || '';
+        // Pass 1: Dedicated single-block digits-only worker for large slip amounts (e.g. ttb 339.00)
+        let cropText = '';
+        try {
+          const worker = await Tesseract.createWorker('eng');
+          await worker.setParameters({
+            tessedit_pageseg_mode: '6',
+            tessedit_char_whitelist: '0123456789.,:'
+          });
+          const cropRes = await worker.recognize(cropBlob);
+          cropText = cropRes.data.text || '';
+          await worker.terminate();
+        } catch (wErr) {
+          const fallbackRes = await Tesseract.recognize(cropBlob, 'eng');
+          cropText = fallbackRes.data.text || '';
+        }
 
-        progressBar.style.width = '50%';
+        progressBar.style.width = '55%';
         statusText.textContent = 'กำลังอ่านวันที่และรายละเอียดสลิป...';
 
-        // Pass 2: Read full slip in Thai+English
+        // Pass 2: Full slip Thai+English OCR
         const fullResult = await Tesseract.recognize(fullBlob, 'tha+eng', {
           logger: (m) => {
             if (m.status === 'recognizing text') {
-              const pct = Math.max(50, Math.round(50 + m.progress * 50));
+              const pct = Math.max(55, Math.round(55 + m.progress * 45));
               progressBar.style.width = `${pct}%`;
               statusText.textContent = `กำลังอ่านตัวอักษร... ${pct}%`;
             }
@@ -1105,7 +1134,7 @@
         });
 
         const text = fullResult.data.text || '';
-        rawTextEl.textContent = `[โซนยอดเงิน]\n${cropText.trim()}\n\n[สลิปเต็ม]\n${text.trim()}`;
+        rawTextEl.textContent = `[โซนยอดเงิน (Digits)]\n${cropText.trim() || '(ว่าง)'}\n\n[สลิปเต็ม]\n${text.trim()}`;
 
         const detectedAmount = detectAmountFromSlipText(text, cropText);
         const dateResult = detectMonthFromSlipText(text);
@@ -1141,7 +1170,7 @@
           : `ใช้เดือนปัจจุบัน (${detectedMonth}) — ตรวจสอบเดือนด้านล่างได้`;
 
         if (detectedAmount > 0) {
-          statusText.textContent = `อ่านสลิปสำเร็จ! ${monthLabelText}`;
+          statusText.textContent = `อ่านสลิปสำเร็จ! ยอด ฿${formatNum(detectedAmount)} (${monthLabelText})`;
           actionsBox.classList.remove('hidden');
 
           if (slipScanMode === 'income') {
