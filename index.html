@@ -292,7 +292,14 @@
         <input type="hidden" id="editIndex" value="-1" />
 
         <div>
-          <label class="block text-xs font-medium text-slate-700 mb-1">เดือน (เช่น Dec-26, Jan-27)</label>
+          <div class="flex items-center justify-between mb-1">
+            <label class="block text-xs font-medium text-slate-700">เดือน (เช่น Dec-26, Jan-27)</label>
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="quickPickMonth('Nov-26')" class="text-[10px] px-1.5 py-0.5 bg-slate-100 hover:bg-indigo-100 text-slate-700 rounded cursor-pointer">Nov-26</button>
+              <button type="button" onclick="quickPickMonth('Dec-26')" class="text-[10px] px-1.5 py-0.5 bg-slate-100 hover:bg-indigo-100 text-slate-700 rounded cursor-pointer">Dec-26</button>
+              <button type="button" onclick="quickPickMonth('Jan-27')" class="text-[10px] px-1.5 py-0.5 bg-slate-100 hover:bg-indigo-100 text-slate-700 rounded cursor-pointer">Jan-27</button>
+            </div>
+          </div>
           <input type="text" id="inputMonth" required onblur="syncMonthIfExists()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           <p id="monthMatchHint" class="hidden text-[11px] text-amber-600 mt-1">⚠️ พบเดือนนี้อยู่แล้วในตาราง ระบบจะอัปเดตรวมเข้าเดือนนี้โดยไม่สร้างแถวซ้ำ</p>
         </div>
@@ -471,6 +478,12 @@
     let lastDetectedAmount = 0;
     let modalExpenseItems = [];
 
+    function getDefaultCurrentMonthLabel() {
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const now = new Date();
+      return `${months[now.getMonth()]}-${String(now.getFullYear()).slice(-2)}`;
+    }
+
     function normalizeMonthKey(m) {
       return String(m || '').trim().toLowerCase().replace(/\s+/g, '');
     }
@@ -488,7 +501,6 @@
             expenseItems: Array.isArray(item.expenseItems) ? item.expenseItems : []
           });
         } else {
-          // Merge duplicate month entries safely
           const existing = map.get(key);
           existing.paid.Jinny = existing.paid.Jinny || !!item.paid?.Jinny;
           existing.paid.Milk = existing.paid.Milk || !!item.paid?.Milk;
@@ -658,7 +670,12 @@
       setInterval(() => fetchAllFromCloud(false), 3000);
     }
 
-    // --- Delete Entry Functions ---
+    // --- Quick Month Picker & Delete Functions ---
+    function quickPickMonth(m) {
+      document.getElementById('inputMonth').value = m;
+      syncMonthIfExists();
+    }
+
     function deleteMonthEntry(index) {
       const list = getCurrentEntries();
       const target = list[index];
@@ -704,7 +721,6 @@
     }
 
     function addExpenseItemRow(payer = 'Cherry', title = '', amount = 0) {
-      // If there was an existing lump-sum expense with 0 itemized rows, preserve it as the first row before adding new
       const currentTotalExp = Number(document.getElementById('inputExpense').value || 0);
       if (modalExpenseItems.length === 0 && currentTotalExp > 0 && amount > 0) {
         modalExpenseItems.push({ payer: 'Cherry', title: 'ยอดรายจ่ายเดิม', amount: currentTotalExp });
@@ -733,7 +749,6 @@
       document.getElementById('inputExpense').value = sum;
     }
 
-    // --- Prevent Duplicate Month when Typing in Modal ---
     function syncMonthIfExists() {
       const idx = parseInt(document.getElementById('editIndex').value, 10);
       const typedMonth = document.getElementById('inputMonth').value.trim();
@@ -747,7 +762,6 @@
       const foundIdx = list.findIndex(item => normalizeMonthKey(item.month) === normalizeMonthKey(typedMonth));
 
       if (foundIdx >= 0 && foundIdx !== idx) {
-        // Load existing month data into modal so it updates instead of duplicating
         const existing = list[foundIdx];
         document.getElementById('editIndex').value = foundIdx;
         document.getElementById('modalTitle').textContent = `อัปเดตข้อมูลเดือน ${existing.month} (${activePage === 'page1' ? 'หน้า 1' : 'หน้า 2'})`;
@@ -854,60 +868,85 @@
       });
     }
 
-    // --- Person-Specific Slip OCR Logic ---
-    function triggerPersonScan(mode, person, source) {
-      slipScanMode = mode;
-      slipScanPerson = person;
-      slipScanSource = source;
-      const input = document.getElementById('slipFileInput');
-      input.value = '';
-      input.click();
-    }
-
+    // --- Strict Date-Line Month & Year Parser (Fixes Wrong Month Detection) ---
     function detectMonthFromSlipText(text) {
-      const cleaned = text.replace(/\s+/g, ' ').toLowerCase();
       const monthPatterns = [
-        { regex: /ม\.?\s*ค\.?|jan/i, mon: 'Jan' },
-        { regex: /ก\.?\s*พ\.?|feb/i, mon: 'Feb' },
-        { regex: /มี\.?\s*ค\.?|mar/i, mon: 'Mar' },
-        { regex: /เม\.?\s*ย\.?|apr/i, mon: 'Apr' },
-        { regex: /พ\.?\s*ค\.?|may/i, mon: 'May' },
-        { regex: /มิ\.?\s*ย\.?|jun/i, mon: 'Jun' },
-        { regex: /ก\.?\s*ค\.?|jul/i, mon: 'Jul' },
-        { regex: /ส\.?\s*ค\.?|aug/i, mon: 'Aug' },
-        { regex: /ก\.?\s*ย\.?|sep/i, mon: 'Sep' },
-        { regex: /ต\.?\s*ค\.?|oct/i, mon: 'Oct' },
-        { regex: /พ\.?\s*ย\.?|nov/i, mon: 'Nov' },
-        { regex: /ธ\.?\s*[คด]\.?|5\.?\s*ค\.?|dec/i, mon: 'Dec' }
+        { regex: /(?:^|[\s\d\-\/])(ม\.?\s*ค\.?|มกราคม|jan(?:uary)?)(?:$|[\s\d\-\/,])/i, mon: 'Jan' },
+        { regex: /(?:^|[\s\d\-\/])(ก\.?\s*พ\.?|กุมภาพันธ์|feb(?:ruary)?)(?:$|[\s\d\-\/,])/i, mon: 'Feb' },
+        { regex: /(?:^|[\s\d\-\/])(มี\.?\s*ค\.?|มีนาคม|mar(?:ch)?)(?:$|[\s\d\-\/,])/i, mon: 'Mar' },
+        { regex: /(?:^|[\s\d\-\/])(เม\.?\s*ย\.?|เมษายน|apr(?:il)?)(?:$|[\s\d\-\/,])/i, mon: 'Apr' },
+        { regex: /(?:^|[\s\d\-\/])(พ\.?\s*ค\.?|พฤษภาคม|may)(?:$|[\s\d\-\/,])/i, mon: 'May' },
+        { regex: /(?:^|[\s\d\-\/])(มิ\.?\s*ย\.?|มิถุนายน|jun(?:e)?)(?:$|[\s\d\-\/,])/i, mon: 'Jun' },
+        { regex: /(?:^|[\s\d\-\/])(ก\.?\s*ค\.?|กรกฎาคม|jul(?:y)?)(?:$|[\s\d\-\/,])/i, mon: 'Jul' },
+        { regex: /(?:^|[\s\d\-\/])(ส\.?\s*ค\.?|สิงหาคม|aug(?:ust)?)(?:$|[\s\d\-\/,])/i, mon: 'Aug' },
+        { regex: /(?:^|[\s\d\-\/])(ก\.?\s*ย\.?|กันยายน|sep(?:tember)?)(?:$|[\s\d\-\/,])/i, mon: 'Sep' },
+        { regex: /(?:^|[\s\d\-\/])(ต\.?\s*ค\.?|ตุลาคม|oct(?:ober)?)(?:$|[\s\d\-\/,])/i, mon: 'Oct' },
+        { regex: /(?:^|[\s\d\-\/])(พ\.?\s*ย\.?|พฤศจิกายน|nov(?:ember)?)(?:$|[\s\d\-\/,])/i, mon: 'Nov' },
+        { regex: /(?:^|[\s\d\-\/])(ธ\.?\s*[คด]\.?|5\.?\s*ค\.?|ธันวาคม|dec(?:ember)?)(?:$|[\s\d\-\/,])/i, mon: 'Dec' }
       ];
 
-      let foundMon = null;
-      for (const item of monthPatterns) {
-        if (item.regex.test(cleaned)) {
-          foundMon = item.mon;
-          break;
+      // Inspect top lines first (date/time is always in the upper half of Thai bank slips, before account numbers & ref IDs)
+      const lines = text.split('\n').map(l => l.trim()).filter(Boolean).slice(0, 14);
+
+      for (const line of lines) {
+        // Skip account numbers (XXX-X-XX...) or reference IDs
+        if (/xxx|รหัสอ้างอิง|ref|เลขที่รายการ/i.test(line)) continue;
+
+        let foundMon = null;
+        for (const item of monthPatterns) {
+          if (item.regex.test(line)) {
+            foundMon = item.mon;
+            break;
+          }
+        }
+
+        if (foundMon) {
+          // Remove time portion (e.g. "19:27") before extracting 2-digit year so minutes are never mistaken for year
+          const lineWithoutTime = line.replace(/\b\d{1,2}\s*:\s*\d{2}(?:\s*:\s*\d{2})?\s*น?\.?/g, ' ');
+
+          let foundYear = null;
+          const beFull = lineWithoutTime.match(/\b25(6[7-9]|7[0-9])\b/);
+          const adFull = lineWithoutTime.match(/\b20(2[4-9]|3[0-9])\b/);
+          // 2-digit Buddhist year right after month (e.g. "9 ธ.ค. 69")
+          const beShort = lineWithoutTime.match(/\b(6[7-9]|7[0-9])\b/);
+          // 2-digit AD year (e.g. "09 Dec 26")
+          const adShort = lineWithoutTime.match(/\b(2[4-9]|3[0-9])\b/);
+
+          if (beFull) {
+            foundYear = String(parseInt(beFull[0], 10) - 543).slice(-2);
+          } else if (adFull) {
+            foundYear = adFull[1];
+          } else if (beShort) {
+            foundYear = String(2500 + parseInt(beShort[1], 10) - 543).slice(-2);
+          } else if (adShort) {
+            foundYear = adShort[1];
+          } else {
+            // If month matched clearly on date line but year got blurred, use current year (26)
+            foundYear = String(new Date().getFullYear()).slice(-2);
+          }
+
+          return { month: `${foundMon}-${foundYear}`, exact: true };
         }
       }
 
-      let foundYear = null;
-      const beMatch = cleaned.match(/25(6[7-9]|7[0-9])/);
-      const adMatch = cleaned.match(/20(2[4-9]|3[0-9])/);
-      const shortBeMatch = cleaned.match(/(?:^|\s|,)(6[7-9]|7[0-9])(?:\s|,|$)/);
-
-      if (beMatch) {
-        const adFull = parseInt(beMatch[0], 10) - 543;
-        foundYear = String(adFull).slice(-2);
-      } else if (adMatch) {
-        foundYear = adMatch[1];
-      } else if (shortBeMatch) {
-        const adFull = 2500 + parseInt(shortBeMatch[1], 10) - 543;
-        foundYear = String(adFull).slice(-2);
+      // Check numeric slash date format like 09/12/2569 or 09/12/2026 or 09/12/69
+      const monthsArr = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      for (const line of lines) {
+        const slashMatch = line.match(/\b(\d{1,2})[\/\-](\d{1,2})[\/\-](25\d{2}|20\d{2}|\d{2})\b/);
+        if (slashMatch) {
+          const mNum = parseInt(slashMatch[2], 10);
+          let yRaw = parseInt(slashMatch[3], 10);
+          if (mNum >= 1 && mNum <= 12) {
+            if (yRaw > 2500) yRaw -= 543;
+            else if (yRaw >= 60 && yRaw < 100) yRaw = 2500 + yRaw - 543;
+            const yStr = String(yRaw).slice(-2);
+            return { month: `${monthsArr[mNum - 1]}-${yStr}`, exact: true };
+          }
+        }
       }
 
-      if (foundMon && foundYear) {
-        return `${foundMon}-${foundYear}`;
-      }
-      return null;
+      // Fallback safely to current month instead of guessing wrong
+      return { month: getDefaultCurrentMonthLabel(), exact: false };
     }
 
     function detectAmountFromSlipText(text) {
@@ -966,6 +1005,15 @@
       const totalEl = document.getElementById('ocrNewTotalValue');
       totalEl.textContent = `฿${formatNum(newTotalVal)}`;
       totalEl.className = mode === 'income' ? 'text-emerald-600' : 'text-rose-600';
+    }
+
+    function triggerPersonScan(mode, person, source) {
+      slipScanMode = mode;
+      slipScanPerson = person;
+      slipScanSource = source;
+      const input = document.getElementById('slipFileInput');
+      input.value = '';
+      input.click();
     }
 
     async function handleSlipUpload(event) {
@@ -1037,13 +1085,14 @@
         rawTextEl.textContent = text.trim() || '(ไม่พบข้อความ)';
 
         const detectedAmount = detectAmountFromSlipText(text);
-        const detectedMonth = detectMonthFromSlipText(text);
+        const dateResult = detectMonthFromSlipText(text);
+        const detectedMonth = dateResult.month;
         const detectedMemo = detectMemoFromSlipText(text);
         lastDetectedAmount = detectedAmount;
 
         progressBar.style.width = '100%';
 
-        // Match existing month so we never create duplicate month rows
+        // Match existing month when scanning from header
         if (slipScanSource === 'header' && detectedMonth) {
           const existingIdx = currentList.findIndex(item => normalizeMonthKey(item.month) === normalizeMonthKey(detectedMonth));
           if (existingIdx >= 0) {
@@ -1065,8 +1114,12 @@
           }
         }
 
+        const monthLabelText = dateResult.exact
+          ? `เดือน ${detectedMonth}`
+          : `ใช้เดือนปัจจุบัน (${detectedMonth}) — ตรวจสอบเดือนด้านล่างได้`;
+
         if (detectedAmount > 0) {
-          statusText.textContent = `อ่านสลิปสำเร็จ!${detectedMonth ? ` เดือน ${detectedMonth}` : ''}`;
+          statusText.textContent = `อ่านสลิปสำเร็จ! ${monthLabelText}`;
           actionsBox.classList.remove('hidden');
 
           if (slipScanMode === 'income') {
@@ -1085,7 +1138,7 @@
             showOcrBreakdown(prevExp, detectedAmount, newExp, 'expense');
           }
         } else {
-          statusText.textContent = 'อ่านเสร็จแล้ว แต่ไม่พบยอดเงินชัดเจน กรุณากรอกด้านล่าง';
+          statusText.textContent = `อ่านเสร็จแล้ว (${monthLabelText}) แต่ไม่พบยอดเงินชัดเจน กรุณากรอกด้านล่าง`;
           if (slipScanMode === 'income') {
             const chk = document.getElementById(`chk${slipScanPerson}`);
             if (chk) chk.checked = true;
@@ -1354,7 +1407,7 @@
       resetOcrBox();
       document.getElementById('modalTitle').textContent = `เพิ่มเดือนใหม่ (${activePage === 'page1' ? 'หน้า 1' : 'หน้า 2'})`;
       document.getElementById('editIndex').value = -1;
-      document.getElementById('inputMonth').value = '';
+      document.getElementById('inputMonth').value = getDefaultCurrentMonthLabel();
       document.getElementById('chkJinny').checked = true;
       document.getElementById('chkMilk').checked = true;
       document.getElementById('chkMix').checked = true;
@@ -1389,7 +1442,6 @@
       const list = getCurrentEntries();
       const monthName = document.getElementById('inputMonth').value.trim();
 
-      // Prevent duplicate month rows on save
       if (idx < 0) {
         const dupIdx = list.findIndex(item => normalizeMonthKey(item.month) === normalizeMonthKey(monthName));
         if (dupIdx >= 0) idx = dupIdx;
